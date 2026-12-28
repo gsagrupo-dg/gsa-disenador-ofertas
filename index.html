@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GSA · Diseñador de Ofertas</title>
+<meta name="description" content="Diseñador comercial de instalaciones de almacenaje: planta, alzados, materiales y oferta en dos estados, preliminar y validado.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230e2b4a'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='Arial,sans-serif' font-size='24' font-weight='700' fill='%23f2b21c'%3EGSA%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">GSA</span>
+    <div>
+      <h1>GSA · Diseñador de Ofertas</h1>
+      <p>Diseño comercial de instalaciones de almacenaje</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span id="estadoBadge" class="badge preliminar">PRELIMINAR</span>
+    <button id="btnEstado" class="btn primary" type="button">Convertir en proyecto técnico</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <aside class="sidebar" aria-label="Ofertas">
+    <div class="side-head">
+      <h2>Ofertas</h2>
+      <button id="btnNueva" class="btn small" type="button">+ Nueva</button>
+    </div>
+    <ul id="listaOfertas" class="offer-list"></ul>
+    <div class="side-actions">
+      <button id="btnDupOf" class="btn small" type="button">Duplicar</button>
+      <button id="btnDelOf" class="btn small danger" type="button">Eliminar</button>
+    </div>
+    <div class="side-actions">
+      <button id="btnSaveJson" class="btn small" type="button">Guardar en PC (.json)</button>
+      <button id="btnLoadJson" class="btn small" type="button">Cargar oferta (.json)</button>
+      <input id="fileLoadJson" type="file" accept=".json,application/json" hidden>
+    </div>
+    <p class="hint">Guardado automático en este navegador. Usa el archivo JSON para guardar una copia completa y continuar el trabajo en otro momento o equipo.</p>
+  </aside>
+
+  <section class="workspace">
+    <div class="offer-head">
+      <label class="field grow"><span>Oferta</span><input id="ofNombre" type="text" autocomplete="off"></label>
+      <label class="field grow"><span>Cliente</span><input id="ofCliente" type="text" autocomplete="off"></label>
+      <nav class="tabs" role="tablist" aria-label="Vistas">
+        <button class="tab" role="tab" type="button" data-tab="planta" aria-selected="true" aria-controls="tab-planta">Planta</button>
+        <button class="tab" role="tab" type="button" data-tab="alzado" aria-selected="false" aria-controls="tab-alzado">Alzado</button>
+        <button class="tab" role="tab" type="button" data-tab="perfil" aria-selected="false" aria-controls="tab-perfil">Perfil</button>
+        <button class="tab" role="tab" type="button" data-tab="materiales" aria-selected="false" aria-controls="tab-materiales">Materiales</button>
+        <button class="tab" role="tab" type="button" data-tab="oferta" aria-selected="false" aria-controls="tab-oferta">Oferta</button>
+        <button class="tab" role="tab" type="button" data-tab="ejecucion" aria-selected="false" aria-controls="tab-ejecucion">Ejecución</button>
+      </nav>
+    </div>
+
+    <div id="tab-planta" class="panel" role="tabpanel">
+      <div class="workflow-hint"><b>Cómo empezar:</b> 1) selecciona una fila en el dibujo; 2) modifica sus medidas en «Propiedades»; 3) revisa planta, alzado y perfil.<span>Las medidas se introducen en milímetros.</span></div>
+      <div class="toolbar">
+        <label class="inline">Sistema de la nueva fila: <select id="selNuevoTipo" aria-label="Sistema de almacenaje para la nueva fila"></select></label>
+        <button id="btnAddRow" class="btn small primary" type="button">+ Añadir fila</button>
+        <span class="sep"></span>
+        <button id="btnZoomIn" class="btn small" type="button" aria-label="Acercar">＋</button>
+        <button id="btnZoomOut" class="btn small" type="button" aria-label="Alejar">－</button>
+        <button id="btnFit" class="btn small" type="button">Ajustar</button>
+        <span class="sep"></span>
+        <button id="btnUndo" class="btn small" type="button">↶ Deshacer</button>
+        <span class="tb-info" id="tbInfo" aria-live="polite"></span>
+      </div>
+      <div class="canvas-wrap" id="plantaWrap">
+        <canvas id="cvPlanta" aria-label="Planta de la distribución: arrastra las filas para moverlas"></canvas>
+        <p class="canvas-help">Arrastra una fila para moverla (imán a 100 mm y alineación con muros y otras filas) · arrastra el fondo para desplazar · rueda para acercar · Supr elimina · flechas desplazan</p>
+      </div>
+    </div>
+
+    <div id="tab-alzado" class="panel hidden" role="tabpanel">
+      <div class="toolbar"><label class="inline">Fila seleccionada: <select id="selAlzado"></select></label><span class="tb-info" id="alzInfo"></span></div>
+      <div class="canvas-wrap tall"><canvas id="cvAlzado" aria-label="Alzado esquemático de la fila seleccionada"></canvas></div>
+      <p class="drawing-note">Vista frontal: módulos, niveles, altura y disposición esquemática de las unidades de carga.</p>
+    </div>
+    <div id="tab-perfil" class="panel hidden" role="tabpanel">
+      <div class="toolbar"><label class="inline">Fila seleccionada: <select id="selPerfil"></select></label><span class="tb-info" id="perfilInfo"></span></div>
+      <div id="perfilView" class="profile-view" aria-label="Perfil lateral esquemático de la fila"></div>
+      <p class="drawing-note">Vista lateral de referencia. La representación de diagonales, bases y niveles es esquemática; no sustituye planos constructivos, detalles de unión ni comprobaciones de cálculo.</p>
+    </div>
+
+    <div id="tab-materiales" class="panel hidden" role="tabpanel">
+      <div id="matWrap" class="table-wrap"></div>
+    </div>
+
+    <div id="tab-oferta" class="panel hidden" role="tabpanel">
+      <div class="doc-actions">
+        <button id="btnPrint" class="btn small primary" type="button">Imprimir / Guardar PDF</button>
+        <button id="btnWord" class="btn small primary" type="button">Descargar Word (.docx)</button>
+        <button id="btnEmpresa" class="btn small" type="button">Logo y datos de empresa</button>
+        <button id="btnDocDatos" class="btn small" type="button">Datos fiscales y condiciones</button>
+        <label class="inline"><input id="chkIncludePrices" type="checkbox"> Incluir precios en el documento</label>
+        <span class="tb-info">La oferta se emite como PRELIMINAR o VALIDADA según el estado del diseño.</span>
+      </div>
+      <article id="doc" class="doc" aria-label="Documento de oferta"></article>
+    </div>
+
+    <div id="tab-ejecucion" class="panel hidden" role="tabpanel">
+      <div class="doc-actions">
+        <button id="btnPrintEj" class="btn small primary" type="button">Imprimir / Guardar PDF</button>
+        <span class="tb-info">Planos de ejecución y despiece: solo con el proyecto VALIDADO y vigente.</span>
+      </div>
+      <article id="docEj" class="doc" aria-label="Planos de ejecución y despiece"></article>
+    </div>
+  </section>
+
+  <aside class="props" aria-label="Propiedades">
+    <div id="propsVacio">
+      <h2>Propiedades</h2>
+      <p class="hint">Haz clic sobre una fila de la planta para editar su sistema, número de módulos, fondo, altura o niveles. Arrastra las filas para colocarlas.</p>
+    </div>
+
+    <div id="propsFila" class="hidden">
+      <h2>Editar fila <span id="filaSelectedName" class="props-selected"></span></h2>
+      <p class="props-help">Los cambios se aplican a la fila seleccionada. Puedes cambiar el sistema, orientación y dimensiones; el dibujo se actualiza al confirmar cada campo.</p>
+      <h3 class="props-section">1 · Configuración</h3>
+      <label class="field"><span>Nombre</span><input type="text" data-fila="nom" autocomplete="off"></label>
+      <label class="field"><span>Sistema de almacenaje</span><select data-fila="tipo" id="selSistema"></select></label>
+      <h3 class="props-section">2 · Dimensiones principales</h3>
+      <div class="grid2">
+        <label class="field"><span>Orientación</span><select data-fila="dir">
+          <option value="H">Horizontal (eje X)</option>
+          <option value="V">Vertical (eje Y)</option>
+        </select></label>
+        <label class="field"><span>Módulos</span><input type="number" data-fila="n" min="1" max="80" step="1"></label>
+      </div>
+      <div class="grid2">
+        <label class="field"><span>Longitud de un módulo (mm)</span><input type="number" data-fila="largo" min="500" max="6000" step="50"></label>
+        <label class="field"><span>Profundidad total (mm)</span><input type="number" data-fila="fondo" min="300" max="6000" step="50"></label>
+      </div>
+      <div class="grid2">
+        <label class="field"><span>Altura total (mm)</span><input type="number" data-fila="alto" min="1200" max="16000" step="100"></label>
+        <label class="field"><span>Niveles de carga</span><input type="number" data-fila="niveles" min="1" max="12" step="1"></label>
+      </div>
+      <h3 class="props-section">3 · Capacidad de referencia</h3>
+      <label class="field"><span>Carga objetivo por nivel y módulo (kg)</span><input type="number" data-fila="carga" min="0" max="6000" step="50"></label>
+      <details id="detDib">
+        <summary>Detalles gráficos adicionales (opcional)</summary>
+        <div class="grid2">
+          <label class="field"><span>Puntal (mm)</span><input type="number" data-fila="puntal" list="dlPuntal" min="40" max="200" step="5" placeholder="auto"></label>
+          <label class="field"><span>Larguero (mm)</span><input type="number" data-fila="larguero" list="dlLarguero" min="30" max="250" step="5" placeholder="auto"></label>
+        </div>
+        <div class="grid2">
+          <label class="field"><span>Alto unidad de carga (mm)</span><input type="number" data-fila="hu" min="200" max="3000" step="50" placeholder="1500"></label>
+          <label class="field"><span>Ancho unidad de carga (mm)</span><input type="number" data-fila="ucw" min="300" max="3000" step="50" placeholder="1200"></label>
+        </div>
+        <datalist id="dlPuntal"><option value="80"><option value="90"><option value="100"><option value="110"><option value="120"><option value="140"></datalist>
+        <datalist id="dlLarguero"><option value="100"><option value="110"><option value="120"><option value="130"><option value="150"><option value="160"></datalist>
+      </details>
+      <details id="catSel" class="hidden">
+        <summary>Perfiles de fabricante (se asignan solos al pasar a proyecto)</summary>
+        <div class="grid2">
+          <label class="field"><span>Puntal bastidor (Record)</span><select data-fila="pb"></select></label>
+          <label class="field"><span>Larguero (Record)</span><select data-fila="pl"></select></label>
+        </div>
+      </details>
+      <div class="calc" id="filaCalc"></div>
+      <div class="btn-row">
+        <button id="btnGirar" class="btn small" type="button">Girar 90°</button>
+        <button id="btnDup" class="btn small" type="button">Duplicar con separación</button>
+        <button id="btnDel" class="btn small danger" type="button">Eliminar</button>
+        <button id="btnDeselect" class="btn small ghost" type="button">Deseleccionar</button>
+      </div>
+    </div>
+
+    <div id="propsNave">
+      <h2>Datos de la nave</h2>
+      <div class="grid2">
+        <label class="field"><span>Largo X (mm)</span><input type="number" data-nave="L" min="3000" step="500"></label>
+        <label class="field"><span>Ancho Y (mm)</span><input type="number" data-nave="A" min="3000" step="500"></label>
+      </div>
+      <label class="field"><span>Altura libre (mm)</span><input type="number" data-nave="H" min="2000" step="250"></label>
+    </div>
+
+    <div id="propsDesc">
+      <h2>Descripción para la oferta</h2>
+      <label class="field"><textarea data-of="descripcion" rows="7" aria-label="Descripción para la oferta"></textarea></label>
+    </div>
+  </aside>
+</main>
+
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-card">
+    <h2 id="modalTitle"></h2>
+    <div id="modalBody" class="modal-body"></div>
+    <div class="modal-actions">
+      <button id="modalCancel" class="btn" type="button">Cancelar</button>
+      <button id="modalOk" class="btn primary" type="button">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
