@@ -1674,7 +1674,7 @@
       <w:tblGrid><w:gridCol w:w="7200"/><w:gridCol w:w="2400"/></w:tblGrid>
       <w:tr><w:trPr><w:trHeight w:val="10500" w:hRule="atLeast"/><w:cantSplit/></w:trPr>
       <w:tc><w:tcPr><w:tcW w:w="7200" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${left}</w:tc>
-      <w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="780E13"/><w:vAlign w:val="center"/></w:tcPr>${side}</w:tc></w:tr></w:tbl>` + para('', { after: 0 });
+      <w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="FFFFFF"/><w:vAlign w:val="center"/></w:tcPr>${side}</w:tc></w:tr></w:tbl>` + para('', { after: 0 });
     b += '<!--GSA:technical-->' + H('Identificación de la oferta') + tbl(['Campo', 'Dato'], [
       ['Código de oferta', of.codigo || '—'], ['Fecha', fdate(of.fecha)], ['Cliente', of.cliente || '—'],
       ['Estado documental', est[0] + ' · ' + est[1]]

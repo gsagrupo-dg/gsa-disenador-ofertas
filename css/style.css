@@ -371,3 +371,7 @@ table.mat tr.edited td{background:#f3f8fe}
 .doc h2, .doc h3 { color:#780e13; }
 .doc .doc-head { border-bottom-color:#780e13; }
 .doc .doc-titleblock th { background:#f3e7e8 !important; color:#780e13 !important; }
+
+.gsa-cover-side { background:transparent; }
+.gsa-cover-side img { object-fit:contain; height:auto; max-height:100%; }
+@media print { .gsa-cover-side img { height:235mm; object-fit:contain; } }
