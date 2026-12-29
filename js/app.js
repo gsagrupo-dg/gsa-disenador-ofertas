@@ -1660,7 +1660,7 @@
       : ['OFERTA PRELIMINAR', 'Estimación comercial · no apta para fabricación ni ejecución'];
     const emp = store.empresa, eline = empLine(emp);
     const coverTitle = GsaPlantillas.values(of, emp, fdate).titulo;
-    const side = im.lateral ? pic(im.lateral, 1300000, 5700000) : para('', {});
+    const side = im.lateral ? pic(im.lateral, 760000, 5700000) : para('', {});
     const left = (im.logo ? pic(im.logo, 1900000, 950000, 'left') : '') +
       para('OFERTA', { b: true, sz: 42, color: '808080', before: 650, after: 40 }) +
       para(of.codigo || '', { sz: 26, color: '808080', after: 260 }) +
@@ -1671,10 +1671,10 @@
       para(fdate(of.fecha), { sz: 20, color: '606060' }) +
       para(emp.nombre || 'GSA', { sz: 18, color: 'C00000', before: 300 });
     let b = '<!--GSA:cover-->' + `<w:tbl><w:tblPr><w:tblW w:w="9600" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders></w:tblPr>
-      <w:tblGrid><w:gridCol w:w="7200"/><w:gridCol w:w="2400"/></w:tblGrid>
+      <w:tblGrid><w:gridCol w:w="8000"/><w:gridCol w:w="1600"/></w:tblGrid>
       <w:tr><w:trPr><w:trHeight w:val="10500" w:hRule="atLeast"/><w:cantSplit/></w:trPr>
-      <w:tc><w:tcPr><w:tcW w:w="7200" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${left}</w:tc>
-      <w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="FFFFFF"/><w:vAlign w:val="center"/></w:tcPr>${side}</w:tc></w:tr></w:tbl>` + para('', { after: 0 });
+      <w:tc><w:tcPr><w:tcW w:w="8000" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${left}</w:tc>
+      <w:tc><w:tcPr><w:tcW w:w="1600" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="FFFFFF"/><w:vAlign w:val="center"/></w:tcPr>${side}</w:tc></w:tr></w:tbl>` + para('', { after: 0 });
     b += '<!--GSA:technical-->' + H('Identificación de la oferta') + tbl(['Campo', 'Dato'], [
       ['Código de oferta', of.codigo || '—'], ['Fecha', fdate(of.fecha)], ['Cliente', of.cliente || '—'],
       ['Estado documental', est[0] + ' · ' + est[1]]

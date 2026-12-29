@@ -375,3 +375,8 @@ table.mat tr.edited td{background:#f3f8fe}
 .gsa-cover-side { background:transparent; }
 .gsa-cover-side img { object-fit:contain; height:auto; max-height:100%; }
 @media print { .gsa-cover-side img { height:235mm; object-fit:contain; } }
+
+.gsa-cover.template-cover { grid-template-columns:minmax(0,1fr) 15%; }
+.gsa-cover-side { padding:0 3px; }
+.gsa-cover-side img { width:100%; height:auto; max-height:100%; object-fit:contain; }
+@media print { .gsa-cover-side img { height:auto; max-height:235mm; object-fit:contain; } }
