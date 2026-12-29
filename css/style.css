@@ -380,3 +380,37 @@ table.mat tr.edited td{background:#f3f8fe}
 .gsa-cover-side { padding:0 3px; }
 .gsa-cover-side img { width:100%; height:auto; max-height:100%; object-fit:contain; }
 @media print { .gsa-cover-side img { height:auto; max-height:235mm; object-fit:contain; } }
+
+/* Portada ampliada */
+.gsa-cover.template-cover { min-height:650px; grid-template-columns:minmax(0,1fr) 21%; }
+.gsa-cover-main { display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; padding:6% 7%; gap:20px; }
+.gsa-cover-brand { width:min(245px,90%); margin:0; }
+.gsa-cover-brand-block { width:100%; }
+.gsa-cover-title { margin:0; }
+.gsa-cover-title p { font-size:clamp(38px,5vw,62px); color:#707070; }
+.gsa-cover-title strong { font-size:clamp(22px,2.7vw,34px); }
+.gsa-cover h1 { font-size:clamp(25px,3vw,40px); line-height:1.16; margin:18px 0 0; }
+.gsa-cover h2 { font-size:clamp(28px,3.2vw,42px); line-height:1.15; }
+.gsa-client-logo { max-width:min(300px,100%); max-height:120px; }
+.gsa-cover .gsa-cover-company { margin-top:8px; }
+.gsa-cover-side img { width:100%; max-height:90%; }
+@media print {
+  @page gsa-cover { size:A4 portrait; margin:0; }
+  .gsa-cover.template-cover {
+    page:gsa-cover; box-sizing:border-box; width:210mm; height:296mm; min-height:0;
+    grid-template-columns:minmax(0,1fr) 35mm; padding:19mm 15mm 20mm 20mm;
+    break-after:page; page-break-after:always; overflow:hidden;
+  }
+  .gsa-cover-main { padding:0 6mm 0 0; gap:0; height:100%; justify-content:space-between; }
+  .gsa-cover-brand { width:65mm; max-width:100%; margin:0; }
+  .gsa-cover-title p { font-size:38pt; margin:0 0 3mm; }
+  .gsa-cover-title strong { font-size:21pt; }
+  .gsa-cover h1 { font-size:25pt; line-height:1.16; margin:8mm 0 0; }
+  .gsa-cover h2 { font-size:24pt; }
+  .gsa-client-logo { max-width:75mm; max-height:30mm; margin-bottom:5mm; }
+  .gsa-cover p { font-size:13pt; }
+  .gsa-cover .gsa-cover-company { font-size:12pt; }
+  .gsa-cover-side { height:100%; padding:0; }
+  .gsa-cover-side img { width:100%; height:auto; max-height:85%; }
+  .print-watermark { width:155mm; left:27mm; top:105mm; }
+}

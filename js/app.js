@@ -1405,12 +1405,15 @@
     const brandLogo = store.empresa.logo || (store.empresa.sinLogo ? '' : GsaDiseno.logo);
     let h = `<div class="template-cover gsa-cover" style="--gsa-watermark:url('${GsaDiseno.marca}')">
       <div class="gsa-cover-main">
-        ${brandLogo ? `<img class="gsa-cover-brand" src="${esc(brandLogo)}" alt="GSA">` : ''}
+        <div class="gsa-cover-brand-block">${brandLogo ? `<img class="gsa-cover-brand" src="${esc(brandLogo)}" alt="GSA">` : ''}</div>
         <div class="gsa-cover-title"><p>OFERTA</p><strong>${esc(of.codigo)}</strong></div>
-        <div class="gsa-client">${clientLogo ? `<img class="gsa-client-logo" src="${esc(clientLogo)}" alt="Logotipo del cliente">` : ''}
-        <p>PARA</p><h2>${esc(of.cliente || 'Cliente pendiente')}</h2></div>
-        <h1>${esc(templateValues.titulo)}</h1><p>${esc(templateValues.fecha)}</p>
-        <p class="gsa-cover-company">${esc(store.empresa.nombre)}</p>
+        <div class="gsa-cover-project">
+          <div class="gsa-client">${clientLogo ? `<img class="gsa-client-logo" src="${esc(clientLogo)}" alt="Logotipo del cliente">` : ''}
+          <p>PARA</p><h2>${esc(of.cliente || 'Cliente pendiente')}</h2></div>
+          <h1>${esc(templateValues.titulo)}</h1>
+        </div>
+        <div class="gsa-cover-footer"><p>${esc(templateValues.fecha)}</p>
+          <p class="gsa-cover-company">${esc(store.empresa.nombre)}</p></div>
       </div>
       <div class="gsa-cover-side"><img src="${GsaDiseno.lateral}" alt=""></div>
     </div>`;
@@ -1660,21 +1663,21 @@
       : ['OFERTA PRELIMINAR', 'Estimación comercial · no apta para fabricación ni ejecución'];
     const emp = store.empresa, eline = empLine(emp);
     const coverTitle = GsaPlantillas.values(of, emp, fdate).titulo;
-    const side = im.lateral ? pic(im.lateral, 760000, 5700000) : para('', {});
-    const left = (im.logo ? pic(im.logo, 1900000, 950000, 'left') : '') +
-      para('OFERTA', { b: true, sz: 42, color: '808080', before: 650, after: 40 }) +
-      para(of.codigo || '', { sz: 26, color: '808080', after: 260 }) +
-      (im.cliente ? pic(im.cliente, 2400000, 1100000, 'left') : '') +
-      para('PARA', { sz: 18, color: '808080', before: 150 }) +
-      para(of.cliente || 'Cliente pendiente', { b: true, sz: 28, color: '780E13', after: 180 }) +
-      para(coverTitle, { b: true, sz: 30, color: '404040', after: 220 }) +
+    const side = im.lateral ? pic(im.lateral, 950000, 6600000) : para('', {});
+    const left = (im.logo ? pic(im.logo, 2500000, 1200000, 'left') : '') +
+      para('OFERTA', { b: true, sz: 56, color: '707070', before: 750, after: 40 }) +
+      para(of.codigo || '', { sz: 32, color: '707070', after: 420 }) +
+      (im.cliente ? pic(im.cliente, 2900000, 1350000, 'left') : '') +
+      para('PARA', { sz: 22, color: '707070', before: 240 }) +
+      para(of.cliente || 'Cliente pendiente', { b: true, sz: 38, color: '780E13', after: 280 }) +
+      para(coverTitle, { b: true, sz: 40, color: '404040', after: 340 }) +
       para(fdate(of.fecha), { sz: 20, color: '606060' }) +
       para(emp.nombre || 'GSA', { sz: 18, color: 'C00000', before: 300 });
     let b = '<!--GSA:cover-->' + `<w:tbl><w:tblPr><w:tblW w:w="9600" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders></w:tblPr>
-      <w:tblGrid><w:gridCol w:w="8000"/><w:gridCol w:w="1600"/></w:tblGrid>
-      <w:tr><w:trPr><w:trHeight w:val="10500" w:hRule="atLeast"/><w:cantSplit/></w:trPr>
-      <w:tc><w:tcPr><w:tcW w:w="8000" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${left}</w:tc>
-      <w:tc><w:tcPr><w:tcW w:w="1600" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="FFFFFF"/><w:vAlign w:val="center"/></w:tcPr>${side}</w:tc></w:tr></w:tbl>` + para('', { after: 0 });
+      <w:tblGrid><w:gridCol w:w="7600"/><w:gridCol w:w="2000"/></w:tblGrid>
+      <w:tr><w:trPr><w:trHeight w:val="13000" w:hRule="atLeast"/><w:cantSplit/></w:trPr>
+      <w:tc><w:tcPr><w:tcW w:w="7600" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${left}</w:tc>
+      <w:tc><w:tcPr><w:tcW w:w="2000" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="FFFFFF"/><w:vAlign w:val="center"/></w:tcPr>${side}</w:tc></w:tr></w:tbl>` + para('', { after: 0 });
     b += '<!--GSA:technical-->' + H('Identificación de la oferta') + tbl(['Campo', 'Dato'], [
       ['Código de oferta', of.codigo || '—'], ['Fecha', fdate(of.fecha)], ['Cliente', of.cliente || '—'],
       ['Estado documental', est[0] + ' · ' + est[1]]
