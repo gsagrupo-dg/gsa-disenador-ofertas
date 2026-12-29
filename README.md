@@ -173,3 +173,7 @@ En la pestaña **Oferta**, selecciona una plantilla o deja la selección automá
 
 La descarga Word utiliza portadas, estilos, encabezados de sección e ilustraciones de referencia adaptados de las maquetas GSA. La aplicación incorpora los datos de la instalación, planos, materiales y presupuesto en las secciones correspondientes. La vista previa y la impresión usan una adaptación para el navegador. Los datos de clientes y proyectos de ejemplo no se incluyen.
 
+
+## Diseño de portada GSA
+
+En **Oferta → Logotipo del cliente** se puede cargar una imagen PNG, JPEG o WebP para esa oferta. Se conserva localmente y en la copia JSON. La portada incorpora la marca de agua GSA y la banda lateral ilustrada en Word y en la impresión PDF. La marca de agua se incluye en el encabezado del Word.

@@ -85,8 +85,12 @@
     }
     if (!template.sections || template.sections.some(s => !chunks.has(s.key))) throw new Error('Plantilla incompleta');
     const sectionProperties = nodes.find(n => n.nodeType === 1 && n.localName === 'sectPr');
-    if (hasLogo && first && first.nodeType === 1) fragment.appendChild(first.cloneNode(true));
-    Array.from(source.childNodes).forEach(n => fragment.appendChild(doc.importNode(n, true)));
+    if (chunks.has('cover')) {
+      for (const n of chunks.get('cover')) fragment.appendChild(n.cloneNode(true));
+    } else {
+      if (hasLogo && first && first.nodeType === 1) fragment.appendChild(first.cloneNode(true));
+      Array.from(source.childNodes).forEach(n => fragment.appendChild(doc.importNode(n, true)));
+    }
     const p = doc.createElementNS(W, 'w:p'), run = doc.createElementNS(W, 'w:r'), br = doc.createElementNS(W, 'w:br');
     br.setAttributeNS(W, 'w:type', 'page'); run.appendChild(br); p.appendChild(run); fragment.appendChild(p);
     for (const section of template.sections) {
@@ -97,6 +101,21 @@
     while (body.firstChild) body.removeChild(body.firstChild);
     body.appendChild(fragment);
     if (sectionProperties) body.appendChild(sectionProperties);
+    if (sectionProperties && window.GsaDiseno?.marca) {
+      const header = doc.createElementNS(W, 'w:headerReference');
+      header.setAttributeNS(W, 'w:type', 'default');
+      header.setAttributeNS(R.slice(0,-1), 'r:id', 'rIdGsaWatermark');
+      sectionProperties.insertBefore(header, sectionProperties.firstChild);
+      const mark = base64(GsaDiseno.marca.split(',')[1]);
+      files.set('word/media/gsa-marca.png', mark);
+      const headerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <w:hdr xmlns:w="${W}" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="${R.slice(0,-1)}" xmlns:w10="urn:schemas-microsoft-com:office:word">
+        <w:p><w:r><w:pict><v:shape id="GsaWatermark" coordsize="21600,21600" path="m0,0l21600,0,21600,21600,0,21600xe" o:spt="75"
+        style="position:absolute;margin-left:0;margin-top:0;width:400pt;height:222pt;z-index:-251658240;mso-position-horizontal:center;mso-position-horizontal-relative:page;mso-position-vertical:center;mso-position-vertical-relative:page" o:allowincell="f">
+        <v:imagedata r:id="rId1" o:title="Marca de agua GSA"/><w10:wrap type="none"/></v:shape></w:pict></w:r></w:p></w:hdr>`;
+      files.set('word/headerGsa.xml', enc.encode(headerXml));
+      files.set('word/_rels/headerGsa.xml.rels', enc.encode(`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="${P}"><Relationship Id="rId1" Type="${R}image" Target="media/gsa-marca.png"/></Relationships>`));
+    }
     files.set('word/document.xml', enc.encode(new XMLSerializer().serializeToString(doc)));
     const rel = parse(dec.decode(files.get('word/_rels/document.xml.rels')));
     const types = parse(dec.decode(files.get('[Content_Types].xml')));
@@ -106,6 +125,12 @@
       'fontTable.xml': ['fontTable', 'application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml'],
       'theme/theme1.xml': ['theme', 'application/vnd.openxmlformats-officedocument.theme+xml']
     };
+    if (files.has('word/headerGsa.xml')) {
+      const r = rel.createElementNS(P, 'Relationship');
+      r.setAttribute('Id', 'rIdGsaWatermark'); r.setAttribute('Type', R + 'header'); r.setAttribute('Target', 'headerGsa.xml'); rel.documentElement.appendChild(r);
+      const t = types.createElementNS(C, 'Override'); t.setAttribute('PartName', '/word/headerGsa.xml');
+      t.setAttribute('ContentType', 'application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml'); types.documentElement.appendChild(t);
+    }
     Object.entries(template.parts).forEach(([name, data]) => {
       if (!partTypes[name]) return;
       const [kind, mime] = partTypes[name];
