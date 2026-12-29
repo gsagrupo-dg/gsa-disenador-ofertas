@@ -336,3 +336,38 @@ table.mat tr.edited td{background:#f3f8fe}
 @media print {
   .rack-legend, .doc-planta { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
 }
+
+/* Portada GSA */
+.doc { background-image:var(--gsa-watermark); background-repeat:repeat-y; background-position:center 130mm; background-size:68% auto; }
+.print-watermark { display:none; }
+.gsa-cover.template-cover {
+  display:grid; grid-template-columns:minmax(0,1fr) 22%; padding:0; overflow:hidden;
+  min-height:510px; border:1px solid #d5dce5; color:#404040;
+  background:#fff var(--gsa-watermark) no-repeat 40% 52% / 65% auto;
+}
+.gsa-cover-main { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; padding:24px 7%; min-width:0; }
+.gsa-cover-brand { width:min(190px,85%); height:auto; object-fit:contain; margin-bottom:30px; }
+.gsa-cover-title { margin:8px 0 24px; color:#808080; }
+.gsa-cover-title p { font-size:clamp(26px,4vw,48px); line-height:1; margin:0 0 8px; color:#808080; font-weight:700; }
+.gsa-cover-title strong { font-size:20px; font-weight:500; }
+.gsa-client { margin:0 0 14px; }
+.gsa-client-logo { display:block; max-width:min(240px,100%); max-height:105px; object-fit:contain; margin:0 0 12px; }
+.gsa-cover h1 { font-size:clamp(19px,2.4vw,30px); color:#404040; margin:8px 0 18px; }
+.gsa-cover h2 { color:#780e13; font-size:23px; margin:4px 0 8px; }
+.gsa-cover p { color:#808080; }
+.gsa-cover .gsa-cover-company { color:#a51b24; font-size:14px; margin-top:22px; }
+.gsa-cover-side { background:#780e13; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.gsa-cover-side img { width:100%; height:100%; max-height:100%; object-fit:fill; }
+@media print {
+  .doc { background:none !important; position:relative; }
+  .print-watermark { display:block; position:fixed; width:145mm; height:auto; left:32mm; top:105mm; z-index:0; pointer-events:none; }
+  .doc > :not(.print-watermark) { position:relative; z-index:1; }
+  .gsa-cover.template-cover { min-height:235mm; border:0; background:none; break-after:page; page-break-after:always; padding:0; margin:0; }
+  .gsa-cover-main { padding:12mm 7%; }
+  .gsa-cover-side { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  .gsa-cover-side img { height:235mm; object-fit:fill; }
+}
+
+.doc h2, .doc h3 { color:#780e13; }
+.doc .doc-head { border-bottom-color:#780e13; }
+.doc .doc-titleblock th { background:#f3e7e8 !important; color:#780e13 !important; }

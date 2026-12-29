@@ -1368,7 +1368,7 @@
         const im = new Image();
         im.onload = () => {
           if (!im.width || !im.height) { rej(new Error('size')); return; }
-          const k = Math.min(1, 600 / im.width), c = document.createElement('canvas');
+          const k = Math.min(1, 600 / im.width, 350 / im.height), c = document.createElement('canvas');
           c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
           c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/png'));
         };
@@ -1401,10 +1401,19 @@
     const templateKey = GsaPlantillas.resolve(of);
     const templateValues = GsaPlantillas.values(of, store.empresa, fdate);
     const titles = GsaPlantillas.headings[templateKey];
-    let h = `<div class="template-cover"><div class="template-brand">${empHead()}</div>
-      <p>OFERTA · ${esc(of.codigo)}</p><h1>${esc(templateValues.titulo)}</h1>
-      <p>PARA</p><h2>${esc(of.cliente || 'Cliente pendiente')}</h2>
-      <p>${esc(templateValues.fecha)}</p></div>`;
+    const clientLogo = of.documento?.logoCliente || '';
+    const brandLogo = store.empresa.logo || (store.empresa.sinLogo ? '' : GsaDiseno.logo);
+    let h = `<div class="template-cover gsa-cover" style="--gsa-watermark:url('${GsaDiseno.marca}')">
+      <div class="gsa-cover-main">
+        ${brandLogo ? `<img class="gsa-cover-brand" src="${esc(brandLogo)}" alt="GSA">` : ''}
+        <div class="gsa-cover-title"><p>OFERTA</p><strong>${esc(of.codigo)}</strong></div>
+        <div class="gsa-client">${clientLogo ? `<img class="gsa-client-logo" src="${esc(clientLogo)}" alt="Logotipo del cliente">` : ''}
+        <p>PARA</p><h2>${esc(of.cliente || 'Cliente pendiente')}</h2></div>
+        <h1>${esc(templateValues.titulo)}</h1><p>${esc(templateValues.fecha)}</p>
+        <p class="gsa-cover-company">${esc(store.empresa.nombre)}</p>
+      </div>
+      <div class="gsa-cover-side"><img src="${GsaDiseno.lateral}" alt=""></div>
+    </div>`;
     h += `<header class="doc-head"><div>${empHead()}<h1>${esc(titles[0])}</h1>
       <p class="doc-sub">${esc(of.nombre || 'Propuesta de almacenaje')}</p></div>${stampOf(of)}</header>`;
     h += `<section class="doc-ident"><h2>Identificación de la oferta</h2><table class="doc-table doc-titleblock"><tbody>
@@ -1483,7 +1492,8 @@
   }
 
   function renderDoc(of) {
-    $('#doc').innerHTML = docHtml(of);
+    $('#doc').style.setProperty('--gsa-watermark', `url('${GsaDiseno.marca}')`);
+    $('#doc').innerHTML = `<img class="print-watermark" src="${GsaDiseno.marca}" alt="">` + docHtml(of);
     const chk = $('#chkIncludePrices');
     if (chk) chk.checked = !!(of.documento && of.documento.incluirPrecios);
     if ($('#selPlantilla')) $('#selPlantilla').value = of.documento?.plantilla || 'auto';
@@ -1638,21 +1648,33 @@
       widths[widths.length-1] += 9600-widths.reduce((a,v)=>a+v,0);
       const borders = ['top','left','bottom','right','insideH','insideV'].map((x)=>`<w:${x} w:val="single" w:sz="4" w:space="0" w:color="BBBBBB"/>`).join('');
       return `<w:tbl><w:tblPr><w:tblW w:w="9600" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders>${borders}</w:tblBorders></w:tblPr><w:tblGrid>${widths.map((w)=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>` +
-        [head].concat(rows).map((row,ri)=>`<w:tr>${ri===0?'<w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>':'<w:trPr><w:cantSplit/></w:trPr>'}${row.map((cell,i)=>`<w:tc><w:tcPr><w:tcW w:w="${widths[i]||600}" w:type="dxa"/>${ri===0?'<w:shd w:val="clear" w:color="auto" w:fill="E8EEF5"/>':''}</w:tcPr>${para(cell,{sz:16,b:ri===0,after:20})}</w:tc>`).join('')}</w:tr>`).join('')+'</w:tbl>'+para('',{after:60});
+        [head].concat(rows).map((row,ri)=>`<w:tr>${ri===0?'<w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>':'<w:trPr><w:cantSplit/></w:trPr>'}${row.map((cell,i)=>`<w:tc><w:tcPr><w:tcW w:w="${widths[i]||600}" w:type="dxa"/>${ri===0?'<w:shd w:val="clear" w:color="auto" w:fill="F3E7E8"/>':''}</w:tcPr>${para(cell,{sz:16,b:ri===0,after:20})}</w:tc>`).join('')}</w:tr>`).join('')+'</w:tbl>'+para('',{after:60});
     };
     const pic = (o, maxW, maxH, jc) => {
       const n = media.push(o.data); let cx = maxW, cy = Math.round(maxW * o.h / o.w); if (cy > maxH) { cy = maxH; cx = Math.round(maxH * o.w / o.h); }
       return `<w:p><w:pPr><w:spacing w:after="80"/><w:jc w:val="${jc || 'center'}"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="Imagen ${n}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${n}" name="imagen${n}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId${n + 10}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
     };
-    const H = (t) => para(t, { b: true, sz: 24, color: '1F4E79', before: 200, after: 80, keep: true });
+    const H = (t) => para(t, { b: true, sz: 24, color: '780E13', before: 200, after: 80, keep: true });
     const est = of.estado === 'VALIDADO'
       ? (of.revalidar ? ['VALIDACIÓN CADUCADA', `Modificado tras la revisión del ${fdate(of.validadoEn)} · pendiente de revalidar`] : ['PROYECTO VALIDADO', `Configuración revisada el ${fdate(of.validadoEn)}`])
       : ['OFERTA PRELIMINAR', 'Estimación comercial · no apta para fabricación ni ejecución'];
     const emp = store.empresa, eline = empLine(emp);
-    let b = (im.logo ? pic(im.logo, 2200000, 700000, 'left') : '') + (eline ? para(eline, { sz: 16, color: '5B6C82', after: 120 }) : '') +
-      para('Oferta de instalación de almacenaje', { b: true, sz: 36, color: '1F4E79', after: 40 }) +
-      para(of.nombre || '', { sz: 20 }) +
-      para(est[0], { b: true, sz: 24, color: est[0] === 'PROYECTO VALIDADO' ? '0B6446' : '8A5A00', after: 0 }) + para(est[1], { sz: 17, color: '5B6C82' });
+    const coverTitle = GsaPlantillas.values(of, emp, fdate).titulo;
+    const side = im.lateral ? pic(im.lateral, 1300000, 5700000) : para('', {});
+    const left = (im.logo ? pic(im.logo, 1900000, 950000, 'left') : '') +
+      para('OFERTA', { b: true, sz: 42, color: '808080', before: 650, after: 40 }) +
+      para(of.codigo || '', { sz: 26, color: '808080', after: 260 }) +
+      (im.cliente ? pic(im.cliente, 2400000, 1100000, 'left') : '') +
+      para('PARA', { sz: 18, color: '808080', before: 150 }) +
+      para(of.cliente || 'Cliente pendiente', { b: true, sz: 28, color: '780E13', after: 180 }) +
+      para(coverTitle, { b: true, sz: 30, color: '404040', after: 220 }) +
+      para(fdate(of.fecha), { sz: 20, color: '606060' }) +
+      para(emp.nombre || 'GSA', { sz: 18, color: 'C00000', before: 300 });
+    let b = '<!--GSA:cover-->' + `<w:tbl><w:tblPr><w:tblW w:w="9600" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders></w:tblPr>
+      <w:tblGrid><w:gridCol w:w="7200"/><w:gridCol w:w="2400"/></w:tblGrid>
+      <w:tr><w:trPr><w:trHeight w:val="10500" w:hRule="atLeast"/><w:cantSplit/></w:trPr>
+      <w:tc><w:tcPr><w:tcW w:w="7200" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${left}</w:tc>
+      <w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="780E13"/><w:vAlign w:val="center"/></w:tcPr>${side}</w:tc></w:tr></w:tbl>` + para('', { after: 0 });
     b += '<!--GSA:technical-->' + H('Identificación de la oferta') + tbl(['Campo', 'Dato'], [
       ['Código de oferta', of.codigo || '—'], ['Fecha', fdate(of.fecha)], ['Cliente', of.cliente || '—'],
       ['Estado documental', est[0] + ' · ' + est[1]]
@@ -2035,6 +2057,24 @@
     of.documento.condicionesVenta = $('#docCondiciones').value.trim();
     save(); renderDoc(of);
   });
+  $('#btnLogoCliente').addEventListener('click', async () => {
+    const of = getOf(); if (!of) return;
+    let logo = of.documento?.logoCliente || '';
+    const pending = confirmModal({ title: 'Logotipo del cliente', okText: 'Guardar', bodyHtml:
+      `<p class="hint">Se mostrará en la primera página de esta oferta. El archivo se guarda en este navegador y en la copia JSON.</p>
+       <label class="field"><span>Imagen del logotipo</span><input id="clienteLogoFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+       <img id="clienteLogoPrev" class="${logo ? '' : 'hidden'}" style="max-width:220px;max-height:120px;object-fit:contain" ${logo ? `src="${esc(logo)}"` : ''} alt="Vista previa">
+       <button id="clienteLogoDel" type="button" class="btn small">Quitar logotipo</button>
+       <p id="clienteLogoError" class="hint"></p>` });
+    $('#clienteLogoFile').addEventListener('change', async (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      try { logo = await logoFromFile(file); const img = $('#clienteLogoPrev'); img.src = logo; img.classList.remove('hidden'); $('#clienteLogoError').textContent = ''; }
+      catch (_) { $('#clienteLogoError').textContent = 'No se pudo leer la imagen.'; }
+    });
+    $('#clienteLogoDel').addEventListener('click', () => { logo = ''; $('#clienteLogoPrev').classList.add('hidden'); $('#clienteLogoFile').value = ''; });
+    if (!(await pending)) return;
+    of.documento = of.documento || {}; of.documento.logoCliente = logo; save(); renderDoc(of);
+  });
   $('#btnEmpresa').addEventListener('click', async () => {
     const e = store.empresa; let logo = logoActual();
     const fld = (id, lb, v) => `<label class="field"><span>${lb}</span><input id="${id}" type="text" autocomplete="off" value="${esc(v)}"></label>`;
@@ -2076,7 +2116,8 @@
     const of = getOf(), btn = $('#btnWord'); if (!of) return;
     const old = btn.textContent; btn.disabled = true; btn.textContent = 'Generando Word…';
     try {
-      const im = { logo: logoPng(logoActual()), planta: of.filas.length ? await svgToPng(svgPlantaOf(of), 1800) : null, alz: [], perfil: [],
+      const im = { logo: logoPng(store.empresa.logo || (store.empresa.sinLogo ? '' : GsaDiseno.logo)),
+        cliente: logoPng(of.documento?.logoCliente || ''), lateral: logoPng(GsaDiseno.lateral), planta: of.filas.length ? await svgToPng(svgPlantaOf(of), 1800) : null, alz: [], perfil: [],
         referencias: await GsaPlantillas.references(of) };
       for (const f of of.filas) { im.alz.push(await svgToPng(svgAlzadoOf(f), 1400)); im.perfil.push(await svgToPng(svgPerfilOf(f), 1200)); }
       const word = await GsaPlantillas.apply(buildDocx(of, im), of, store.empresa, fdate, zipStore, !!im.logo);
