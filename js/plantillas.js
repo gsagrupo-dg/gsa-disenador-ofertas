@@ -27,7 +27,7 @@
     if (Object.hasOwn(labels, choice)) return choice;
     const types = [...new Set((of.filas || []).map(f => f.tipo))];
     if (types.length !== 1) return 'vario';
-    return types[0] === 'selectivo' || types[0] === 'compacto' ? 'paletizado'
+    return types[0] === 'manual' ? 'manual' : types[0] === 'selectivo' || types[0] === 'compacto' ? 'paletizado'
       : types[0] === 'ligera' ? 'ligera' : 'vario';
   }
   function values(of, empresa, fecha) {

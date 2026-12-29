@@ -73,6 +73,19 @@
         ];
       }
     },
+    manual: {
+      nombre: 'Rack manual / carga media',
+      desc: 'Estantería de carga manual con bastidores metálicos, largueros y baldas para cajas y piezas.',
+      color: '#2367a6',
+      def: { largo: 1800, fondo: 600, alto: 2500, niveles: 5, carga: 300 },
+      lim: { largo: [1000, 2700], fondo: [400, 1000], alto: [1500, 5000], nivelesMax: 10, cargaMax: 800 },
+      comps: (f) => [
+        { ref: 'MAR', desc: `Bastidor de carga manual ${fmt(f.alto)} × ${fmt(f.fondo)} mm`, ud: 'ud', cant: f.n + 1, kg: (f.alto / 1000) * (f.fondo / 1000) * 10 + 5 },
+        { ref: 'LAR', desc: `Larguero de carga manual ${fmt(f.largo)} mm`, ud: 'ud', cant: 2 * f.n * f.niveles, kg: f.largo / 1000 * 5 },
+        { ref: 'BAN', desc: `Baldas ${fmt(f.largo)} × ${fmt(f.fondo)} mm`, ud: 'ud', cant: f.n * f.niveles, kg: (f.largo / 1000) * (f.fondo / 1000) * 15 },
+        { ref: 'PLC', desc: 'Placa de apoyo / anclaje', ud: 'ud', cant: 2 * (f.n + 1), kg: 0.6 }
+      ]
+    },
     ligera: {
       nombre: 'Estantería ligera / picking metálico',
       desc: 'Ángulo ranurado con bandejas metálicas para almacenamiento manual.',
@@ -578,6 +591,92 @@
     ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
   }
 
+  /* Colores de los componentes en planta, alzado y perfil. */
+  const RACK = { frame: '#2367a6', frameEdge: '#174a7a', brace: '#89939e',
+    beam: '#ed8326', beamEdge: '#a94b0d', load: '#ad7545', loadEdge: '#694327',
+    wood: '#c99559', woodEdge: '#80562f', box: '#bf8b56', boxLine: '#916039' };
+  const rectShape = (x,y,w,h,fill,stroke='',sw=0) => ({x,y,w,h,fill,stroke,sw});
+  const lineShape = (x,y,x2,y2,stroke,sw) => ({x,y,x2,y2,stroke,sw});
+  const rackLegend = () => '<div class="rack-legend" aria-label="Leyenda de colores">' +
+    [['frame','Bastidores'],['brace','Arriostramientos'],['beam','Vigas y brazos'],['load','Unidades de carga'],['wood','Palets']]
+      .map(([k,label]) => `<span><i style="background:${RACK[k]}"></i>${label}</span>`).join('') + '</div>';
+  function shapesSvg(shapes) {
+    return shapes.map(a => a.x2 !== undefined
+      ? `<line x1="${a.x}" y1="${a.y}" x2="${a.x2}" y2="${a.y2}" stroke="${a.stroke}" stroke-width="${a.sw}"/>`
+      : `<rect x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" fill="${a.fill}"${a.stroke ? ` stroke="${a.stroke}" stroke-width="${a.sw}"` : ''}/>`).join('');
+  }
+  function paintShapes(ctx, shapes) {
+    for (const a of shapes) {
+      if (a.x2 !== undefined) {
+        ctx.strokeStyle = a.stroke; ctx.lineWidth = a.sw; ctx.beginPath();
+        ctx.moveTo(a.x,a.y); ctx.lineTo(a.x2,a.y2); ctx.stroke();
+      } else {
+        ctx.fillStyle = a.fill; ctx.fillRect(a.x,a.y,a.w,a.h);
+        if (a.stroke) { ctx.strokeStyle = a.stroke; ctx.lineWidth = a.sw; ctx.strokeRect(a.x,a.y,a.w,a.h); }
+      }
+    }
+  }
+  function rackPlan(f) {
+    const a = [], D = f.fondo, L = f.largo, g = geoAlz(f), total = f.n * L;
+    const beam = Math.min(70, D * .09), post = Math.min(110, D * .15, L * .1);
+    const pal = g.pal, deep = f.tipo === 'compacto' ? Math.max(1, Math.min(8, Math.floor(D / 1100))) : 1;
+    a.push(rectShape(0,0,total,D,'#f1f3f5'));
+    if (f.tipo === 'cantilever') {
+      for(let i=0;i<=f.n;i++) {
+        const x=clamp(i*L-post/2,0,total-post);
+        a.push(rectShape(x,0,post,D,RACK.beam,RACK.beamEdge,beam*.12),
+          rectShape(x,0,post,post,RACK.frame,RACK.frameEdge,beam*.12));
+      }
+      for(let d=0;d<3;d++) {
+        const y=D*(.22+d*.26);
+        a.push(rectShape(post,y,Math.max(1,total-2*post),D*.15,RACK.load,RACK.loadEdge,beam*.14),
+          lineShape(post,y+D*.075,total-post,y+D*.075,RACK.boxLine,beam*.09));
+      }
+      return a;
+    }
+    for (let i=0;i<f.n;i++) {
+      const x=i*L;
+      if (f.tipo === 'cantilever') {
+        a.push(rectShape(x+L*.44,0,L*.12,D,RACK.beam,RACK.beamEdge,beam*.18));
+        for(let d=0;d<3;d++) a.push(rectShape(x+L*.24,D*(.16+d*.25),L*.52,D*.18,RACK.load,RACK.loadEdge,beam*.15));
+      } else {
+        a.push(rectShape(x,0,L,beam,RACK.beam,RACK.beamEdge,beam*.12),
+          rectShape(x,D-beam,L,beam,RACK.beam,RACK.beamEdge,beam*.12));
+        const count = pal ? g.np : Math.max(1,Math.min(3,Math.floor(L/650)));
+        for(let q=0;q<count;q++) for(let d=0;d<deep;d++) {
+          const cw=L/count, cd=(D-2*beam)/deep, x0=pal ? x+g.gp+q*(g.ucw+g.gp) : x+q*cw+cw*.08, y0=beam+d*cd+cd*.08;
+          const ww=pal ? g.ucw : cw*.84, hh=cd*.84;
+          a.push(rectShape(x0,y0,ww,hh,pal?RACK.wood:RACK.box,RACK.loadEdge,beam*.14));
+          if(pal) {
+            for(let k=1;k<4;k++) a.push(lineShape(x0+ww*k/4,y0,x0+ww*k/4,y0+hh,RACK.woodEdge,beam*.10));
+            a.push(rectShape(x0+ww*.12,y0+hh*.12,ww*.76,hh*.76,RACK.load,RACK.loadEdge,beam*.13));
+            a.push(lineShape(x0+ww*.5,y0+hh*.12,x0+ww*.5,y0+hh*.88,RACK.boxLine,beam*.10));
+          }
+        }
+      }
+    }
+    for(let i=0;i<=f.n;i++) {
+      const x=clamp(i*L-post/2,0,total-post);
+      if(f.tipo !== 'cantilever') {
+        a.push(lineShape(x+post/2,post,x+post/2,D-post,RACK.brace,beam*.4),
+          lineShape(x+post/2,post,x+post/2,D/2,RACK.brace,beam*.55));
+        a.push(rectShape(x,0,post,post,RACK.frame,RACK.frameEdge,beam*.12),
+          rectShape(x,D-post,post,post,RACK.frame,RACK.frameEdge,beam*.12));
+      }
+    }
+    return a;
+  }
+  function loadShapes(x,y,w,h,pal) {
+    const a=[], p=pal ? Math.min(h*.18,150) : 0, sw=Math.max(2,Math.min(w,h)*.014);
+    a.push(rectShape(x,y,w,h-p,RACK.load,RACK.loadEdge,sw));
+    a.push(lineShape(x+w*.5,y,x+w*.5,y+h-p,RACK.boxLine,sw*.7));
+    if(pal) {
+      a.push(rectShape(x,y+h-p,w,p,RACK.wood,RACK.woodEdge,sw));
+      for(let j=1;j<3;j++) a.push(lineShape(x+w*j/3,y+h-p,x+w*j/3,y+h,RACK.woodEdge,sw));
+      a.push(lineShape(x,y+h-p*.42,x+w,y+h-p*.42,RACK.woodEdge,sw*.65));
+    }
+    return a;
+  }
   function drawPlanta() {
     const of = getOf(); if (!of) return;
     const { w, h, dpr } = sizeCanvas(cvP);
@@ -633,16 +732,10 @@
     of.filas.forEach((f) => {
       const sys = sysOf(f), b = boxOf(f), q0 = w2s(b.x, b.y), q1 = w2s(b.x + b.w, b.y + b.h);
       const sw = q1.x - q0.x, sh = q1.y - q0.y;
-      ctx.fillStyle = sys.color; ctx.globalAlpha = 0.9;
-      roundRect(ctx, q0.x, q0.y, sw, sh, 2); ctx.fill(); ctx.globalAlpha = 1;
-      ctx.strokeStyle = 'rgba(14,43,74,.65)'; ctx.lineWidth = 1.2; roundRect(ctx, q0.x, q0.y, sw, sh, 2); ctx.stroke();
-      /* Separación entre módulos */
-      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1; ctx.beginPath();
-      for (let i = 1; i < f.n; i++) {
-        if (f.dir === 'H') { const sx = w2s(f.x + i * f.largo, 0).x; ctx.moveTo(sx, q0.y + 1); ctx.lineTo(sx, q1.y - 1); }
-        else { const sy = w2s(0, f.y + i * f.largo).y; ctx.moveTo(q0.x + 1, sy); ctx.lineTo(q1.x - 1, sy); }
-      }
-      ctx.stroke();
+      ctx.save();
+      if (f.dir === 'H') ctx.translate(q0.x,q0.y);
+      else { ctx.translate(q1.x,q0.y); ctx.rotate(Math.PI/2); }
+      ctx.scale(view.k,view.k); paintShapes(ctx,rackPlan(f)); ctx.restore();
       /* Etiqueta */
       const minPx = Math.min(sw, sh);
       if (minPx >= 14) {
@@ -737,16 +830,16 @@
 
     /* bastidores, largueros y unidades de carga a escala real */
     const g = geoAlz(f), fw = Math.max(3, g.pw * k);
-    for (let i = 0; i <= f.n; i++) { ctx.fillStyle = '#33475f'; ctx.fillRect(X(i * f.largo) - fw / 2, Y(H), fw, H * k); }
+    for (let i = 0; i <= f.n; i++) { ctx.fillStyle = RACK.frame; ctx.fillRect(X(i * f.largo) - fw / 2, Y(H), fw, H * k); }
     ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     g.levels.forEach((l) => {
       const yy = Y(l.base), th = Math.max(2, g.bh * k), bh = Math.max(4, l.hl * k);
-      if (l.beam) { ctx.fillStyle = sys.color; ctx.fillRect(X(0), yy, total * k, th); }
+      if (l.beam) { ctx.fillStyle = RACK.beam; ctx.fillRect(X(0), yy, total * k, th); }
       for (let i = 0; i < f.n; i++) {
         for (let q = 0; q < g.np; q++) {
           const bx = X(i * f.largo + g.gp + q * (g.ucw + g.gp)), bw = g.ucw * k;
-          ctx.save(); ctx.globalAlpha = 0.2; ctx.fillStyle = sys.color; ctx.fillRect(bx, yy - bh, bw, bh); ctx.restore();
-          ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = sys.color; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, yy - bh + 0.5, bw - 1, bh - 1); ctx.restore();
+          ctx.save(); ctx.translate(bx,yy-bh); ctx.scale(k,k);
+          paintShapes(ctx,loadShapes(0,0,g.ucw,l.hl,g.pal)); ctx.restore();
         }
       }
       if (l.base > 0) { ctx.font = '500 11px Inter, system-ui, sans-serif'; ctx.fillStyle = '#5b6c82'; ctx.fillText('+' + fmt(l.base), ox - 10, yy); }
@@ -1059,6 +1152,12 @@
     setVal('[data-fila="alto"]', row.alto); setVal('[data-fila="niveles"]', row.niveles); setVal('[data-fila="carga"]', row.carga);
     ['puntal', 'larguero', 'hu', 'ucw'].forEach((k) => setVal(`[data-fila="${k}"]`, row[k] || ''));
     $('#catSel').classList.toggle('hidden', !MODO_PROYECTO || row.tipo !== 'selectivo');
+    const palletField = $('#campoFormatoPalet'), palletSelect = $('#selFormatoPalet');
+    if (palletField && palletSelect) {
+      palletField.classList.toggle('hidden', !['selectivo','compacto'].includes(row.tipo));
+      const width = String(row.ucw || 1200);
+      palletSelect.value = ['800','1000','1200'].includes(width) ? width : 'otro';
+    }
     setVal('[data-fila="pb"]', row.pb || ''); setVal('[data-fila="pl"]', row.pl || '');
     renderFilaCalc(of);
   }
@@ -1082,20 +1181,20 @@
     out.push(line(x0-px*.12,y1,x1+px*.12,y1,'#22374f',Math.max(16,fs*.14)));
     if (f.tipo === 'cantilever') {
       const colX=x0+DW*.2, levels=Math.max(2,Math.min(8,Number(f.niveles)||4));
-      out.push(`<rect x="${colX-45}" y="${y0}" width="90" height="${H}" fill="#33475f"/>`);
-      for(let i=1;i<=levels;i++){const yy=y1-H*i/(levels+1);out.push(line(colX,yy,x1,yy,sys.color,Math.max(28,fs*.22)),`<circle cx="${colX}" cy="${yy}" r="38" fill="#fff" stroke="#33475f" stroke-width="16"/>`);}
+      out.push(`<rect x="${colX-45}" y="${y0}" width="90" height="${H}" fill="${RACK.frame}"/>`);
+      for(let i=1;i<=levels;i++){const yy=y1-H*i/(levels+1);out.push(line(colX,yy,x1,yy,RACK.beam,Math.max(28,fs*.22)),`<circle cx="${colX}" cy="${yy}" r="38" fill="#fff" stroke="#33475f" stroke-width="16"/>`);}
     } else {
       const pw=Math.max(65,DW*.035);
-      out.push(`<rect x="${x0}" y="${y0}" width="${pw}" height="${H}" rx="5" fill="#33475f"/><rect x="${x1-pw}" y="${y0}" width="${pw}" height="${H}" rx="5" fill="#33475f"/>`);
+      out.push(`<rect x="${x0}" y="${y0}" width="${pw}" height="${H}" rx="5" fill="${RACK.frame}"/><rect x="${x1-pw}" y="${y0}" width="${pw}" height="${H}" rx="5" fill="${RACK.frame}"/>`);
       const bays=Math.max(3,Math.min(8,Number(f.niveles)||4)), step=H/bays;
-      for(let i=0;i<bays;i++){const ya=y1-i*step,yb=y1-(i+1)*step;out.push(line(x0+pw,ya,x1-pw,yb,sys.color,Math.max(18,fs*.12)),line(x1-pw,ya,x0+pw,yb,sys.color,Math.max(18,fs*.12)));if(i>0)out.push(line(x0+pw,ya,x1-pw,ya,sys.color,Math.max(22,fs*.15)));}
+      for(let i=0;i<bays;i++){const ya=y1-i*step,yb=y1-(i+1)*step;out.push(line(x0+pw,ya,x1-pw,yb,RACK.brace,Math.max(18,fs*.12)),line(x1-pw,ya,x0+pw,yb,RACK.brace,Math.max(18,fs*.12)));if(i>0)out.push(line(x0+pw,ya,x1-pw,ya,RACK.brace,Math.max(22,fs*.15)));}
       out.push(`<text x="${x0+DW*.5}" y="${y0+H*.52}" text-anchor="middle" font-size="${fs*.82}" fill="#5b6c82" font-family="Inter,Arial,sans-serif">Arriostramiento esquemático</text>`);
     }
     const dy=y1+py*.38, dx=x1+px*.30, lw=Math.max(10,fs*.055);
     out.push(line(x0,dy,x1,dy,'#5b6c82',lw),line(x0,dy-fs*.18,x0,dy+fs*.18,'#5b6c82',lw),line(x1,dy-fs*.18,x1,dy+fs*.18,'#5b6c82',lw));
-    out.push(`<text x="${x0+DW/2}" y="${dy+fs*.62}" text-anchor="middle" font-size="${fs*.86}" fill="#33475f" font-family="Inter,Arial,sans-serif">Profundidad real: ${fmt(D)} mm</text>`);
+    out.push(`<text x="${x0+DW/2}" y="${dy+fs*.62}" text-anchor="middle" font-size="${fs*.86}" fill="${RACK.frame}" font-family="Inter,Arial,sans-serif">Profundidad real: ${fmt(D)} mm</text>`);
     out.push(line(dx,y0,dx,y1,'#5b6c82',lw),line(dx-fs*.18,y0,dx+fs*.18,y0,'#5b6c82',lw),line(dx-fs*.18,y1,dx+fs*.18,y1,'#5b6c82',lw));
-    out.push(`<text x="${dx+fs*.72}" y="${y0+H/2}" text-anchor="middle" font-size="${fs*.86}" fill="#33475f" transform="rotate(90 ${dx+fs*.72} ${y0+H/2})" font-family="Inter,Arial,sans-serif">Altura: ${fmt(H)} mm</text>`);
+    out.push(`<text x="${dx+fs*.72}" y="${y0+H/2}" text-anchor="middle" font-size="${fs*.86}" fill="${RACK.frame}" transform="rotate(90 ${dx+fs*.72} ${y0+H/2})" font-family="Inter,Arial,sans-serif">Altura: ${fmt(H)} mm</text>`);
     out.push(`<text x="${px}" y="${y1+py*1.28}" font-size="${fs*.62}" fill="#8a5a00" font-family="Inter,Arial,sans-serif">ESQUEMA NORMALIZADO · NO A ESCALA · COTAS REALES EN mm</text>`);
     out.push('</svg>'); return out.join('');
   }
@@ -1173,11 +1272,8 @@
     /* filas */
     of.filas.forEach((f) => {
       const sys = sysOf(f), b = boxOf(f);
-      out.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${(fs * 0.1).toFixed(1)}" fill="${sys.color}" fill-opacity="0.9" stroke="#0e2b4a" stroke-width="${(fs * 0.06).toFixed(1)}"/>`);
-      for (let i = 1; i < f.n; i++) {
-        if (f.dir === 'H') { const x = f.x + i * f.largo; out.push(sl(x, b.y + 1, x, b.y + b.h - 1, '#ffffff', fs * 0.05, ' stroke-opacity="0.75"')); }
-        else { const y = f.y + i * f.largo; out.push(sl(b.x + 1, y, b.x + b.w - 1, y, '#ffffff', fs * 0.05, ' stroke-opacity="0.75"')); }
-      }
+      const transform = f.dir === 'H' ? `translate(${b.x} ${b.y})` : `translate(${b.x+b.w} ${b.y}) rotate(90)`;
+      out.push(`<g transform="${transform}">${shapesSvg(rackPlan(f))}</g>`);
       const dim = `${fmtM(f.n * f.largo)} × ${fmtM(f.fondo)} m`;
       if (f.dir === 'H') out.push(`<text x="${(b.x + b.w / 2).toFixed(0)}" y="${(b.y - fs * 0.35).toFixed(0)}" text-anchor="middle" font-size="${(fs * 0.7).toFixed(1)}" fill="#33475f" font-family="Inter, Arial, sans-serif">${dim}</text>`);
       else out.push(`<text x="${(b.x + b.w + fs * 0.9).toFixed(0)}" y="${(b.y + b.h / 2).toFixed(0)}" text-anchor="middle" font-size="${(fs * 0.7).toFixed(1)}" fill="#33475f" font-family="Inter, Arial, sans-serif" transform="rotate(-90 ${(b.x + b.w + fs * 0.9).toFixed(0)} ${(b.y + b.h / 2).toFixed(0)})">${dim}</text>`);
@@ -1216,16 +1312,15 @@
     const out = [];
     out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${(-pad * 1.1).toFixed(0)} ${(-(pad * 0.85 + top + fs * 1.6)).toFixed(0)} ${(total + pad * 2.1).toFixed(0)} ${(H + pad * 1.85 + top + fs * 1.6).toFixed(0)}" class="doc-planta" role="img" aria-label="Alzado de ${esc(f.nom)}">`);
     out.push(sl(-pad * 0.25, H, total + pad * 0.25, H, '#22374f', fs * 0.16));
-    for (let i = 0; i <= f.n; i++) out.push(`<rect x="${(i * f.largo - g.pw / 2).toFixed(0)}" y="0" width="${g.pw}" height="${H}" fill="#33475f"/>`);
+    for (let i = 0; i <= f.n; i++) out.push(`<rect x="${(i * f.largo - g.pw / 2).toFixed(0)}" y="0" width="${g.pw}" height="${H}" fill="${RACK.frame}"/>`);
     g.levels.forEach((l) => {
       const y = H - l.base;
-      if (l.beam) out.push(`<rect x="0" y="${y.toFixed(0)}" width="${total}" height="${g.bh}" fill="${sys.color}"/>`);
+      if (l.beam) out.push(`<rect x="0" y="${y.toFixed(0)}" width="${total}" height="${g.bh}" fill="${RACK.beam}"/>`);
       for (let i = 0; i < f.n; i++) {
         for (let q = 0; q < g.np; q++) {
           const bx = i * f.largo + g.gp + q * (g.ucw + g.gp), pb = Math.min(150, l.hl * 0.3);
-          out.push(`<rect x="${bx.toFixed(0)}" y="${(y - l.hl).toFixed(0)}" width="${g.ucw.toFixed(0)}" height="${l.hl.toFixed(0)}" fill="${sys.color}" fill-opacity="0.18" stroke="${sys.color}" stroke-width="${(fs * 0.05).toFixed(1)}" stroke-dasharray="${(fs * 0.25).toFixed(1)} ${(fs * 0.15).toFixed(1)}"/>`);
-          if (g.pal) out.push(`<rect x="${bx.toFixed(0)}" y="${(y - pb).toFixed(0)}" width="${g.ucw.toFixed(0)}" height="${pb.toFixed(0)}" fill="${sys.color}" fill-opacity="0.35"/>`);
-          if (g.ucw * 0.5 > fs * 2) out.push(`<text x="${(bx + g.ucw / 2).toFixed(0)}" y="${(y - l.hl / 2 + fs * 0.3).toFixed(0)}" text-anchor="middle" font-size="${Math.min(fs * 0.75, l.hl * 0.25).toFixed(1)}" fill="${sys.color}" font-family="Inter, Arial, sans-serif">${fmt(f.carga / g.np)} kg</text>`);
+          out.push(shapesSvg(loadShapes(bx,y-l.hl,g.ucw,l.hl,g.pal)));
+          if (g.ucw * 0.5 > fs * 2) out.push(`<text x="${(bx + g.ucw / 2).toFixed(0)}" y="${(y - l.hl / 2 + fs * 0.3).toFixed(0)}" text-anchor="middle" font-size="${Math.min(fs * 0.75, l.hl * 0.25).toFixed(1)}" fill="#ffffff" font-family="Inter, Arial, sans-serif">${fmt(f.carga / g.np)} kg</text>`);
         }
       }
       if (l.base > 0) out.push(`<text x="${(-pad * 0.2).toFixed(0)}" y="${(y + fs * 0.3).toFixed(0)}" text-anchor="end" font-size="${(fs * 0.8).toFixed(1)}" fill="#5b6c82" font-family="Inter, Arial, sans-serif">+${fmt(l.base)}</text>`);
@@ -1340,6 +1435,7 @@
 
     h += '<section id="templateReferences"></section>';
     h += `<section><h2>3. Distribución propuesta (planta)</h2>`;
+    h += rackLegend();
     h += of.filas.length ? svgPlantaOf(of) + `<p class="doc-cap">Planta esquemática a escala. Cotas en milímetros. Las filas se identifican con su código (F1, F2…).</p>` : '<p class="doc-cap">Sin filas definidas.</p>';
     if (of.filas.length) {
       h += `<h3>Relación de filas</h3><table class="doc-table"><thead><tr><th>Fila</th><th>Sistema</th><th>Descripción del sistema</th><th>Módulos</th><th>Módulo L×F×H (mm)</th><th>Niveles</th><th>Carga kg/nivel</th><th>Longitud (m)</th></tr></thead><tbody>`;
@@ -1581,6 +1677,7 @@
       b += para('Ilustraciones de referencia. La distribución específica figura en los planos de esta oferta.', { sz: 16, color: '5B6C82' });
     }
     b += H('3. Distribución propuesta (planta)');
+    b += para('Colores de los esquemas · Azul: bastidores · Gris: arriostramientos · Naranja: vigas y brazos · Marrón: unidades de carga y palets.', { sz: 16, color: '5B6C82' });
     if (im.planta) b += pic(im.planta, 6000000, 5200000) + para('Planta esquemática a escala. Cotas en milímetros.', { sz: 16, color: '5B6C82' });
     b += tbl(['Fila', 'Sistema', 'Descripción del sistema', 'Módulos', 'Módulo L×F×H (mm)', 'Niveles', 'Carga kg/nivel', 'Longitud (m)'],
       of.filas.map((f) => [f.nom, sysOf(f).nombre, sysOf(f).desc, String(f.n), `${fmt(f.largo)}×${fmt(f.fondo)}×${fmt(f.alto)}`, String(f.niveles), fmt(f.carga), fmtM(f.n * f.largo)]));
@@ -1808,6 +1905,14 @@
       if (v === row[key]) { el.value = v; return; }
       pushSnap(); row[key] = v; keepInside(of, row); touch(of); render();
     });
+  });
+  $('#selFormatoPalet').addEventListener('change', (e) => {
+    const row = selRow(), of = getOf();
+    if (!row || !['selectivo','compacto'].includes(row.tipo)) return;
+    if (e.target.value === 'otro') { $('[data-fila="ucw"]').focus(); return; }
+    const width = Number(e.target.value);
+    if (width === (row.ucw || 1200)) return;
+    pushSnap(); row.ucw = width; touch(of); render();
   });
   $('#btnGirar').addEventListener('click', rotateRow);
   $('#btnDup').addEventListener('click', duplicateRow);

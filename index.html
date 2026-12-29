@@ -6,7 +6,7 @@
 <title>GSA · Diseñador de Ofertas</title>
 <meta name="description" content="Diseñador comercial de instalaciones de almacenaje: planta, alzados, materiales y oferta en dos estados, preliminar y validado.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230e2b4a'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='Arial,sans-serif' font-size='24' font-weight='700' fill='%23f2b21c'%3EGSA%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
 
@@ -70,6 +70,11 @@
         <span class="sep"></span>
         <button id="btnUndo" class="btn small" type="button">↶ Deshacer</button>
         <span class="tb-info" id="tbInfo" aria-live="polite"></span>
+      </div>
+      <div class="rack-legend" aria-label="Leyenda de colores">
+        <span><i style="background:#2367a6"></i>Bastidores</span><span><i style="background:#89939e"></i>Arriostramientos</span>
+        <span><i style="background:#ed8326"></i>Vigas y brazos</span><span><i style="background:#ad7545"></i>Unidades de carga</span>
+        <span><i style="background:#c99559"></i>Palets</span>
       </div>
       <div class="canvas-wrap" id="plantaWrap">
         <canvas id="cvPlanta" aria-label="Planta de la distribución: arrastra las filas para moverlas"></canvas>
@@ -157,6 +162,11 @@
       <label class="field"><span>Carga objetivo por nivel y módulo (kg)</span><input type="number" data-fila="carga" min="0" max="6000" step="50"></label>
       <details id="detDib">
         <summary>Detalles gráficos adicionales (opcional)</summary>
+          <label class="field" id="campoFormatoPalet"><span>Formato del palet según frente de carga</span>
+            <select id="selFormatoPalet"><option value="800">Euro palet · frente 800 mm</option>
+              <option value="1000">Industrial · frente 1.000 mm</option>
+              <option value="1200">Frente 1.200 mm</option><option value="otro">Personalizado</option></select>
+          </label>
         <div class="grid2">
           <label class="field"><span>Puntal (mm)</span><input type="number" data-fila="puntal" list="dlPuntal" min="40" max="200" step="5" placeholder="auto"></label>
           <label class="field"><span>Larguero (mm)</span><input type="number" data-fila="larguero" list="dlLarguero" min="30" max="250" step="5" placeholder="auto"></label>
@@ -211,7 +221,7 @@
   </div>
 </div>
 
-<script src="js/plantillas.js?v=3"></script>
-<script src="js/app.js?v=3"></script>
+<script src="js/plantillas.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>
