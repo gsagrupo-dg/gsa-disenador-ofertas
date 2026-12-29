@@ -171,5 +171,5 @@ En la pestaña **Oferta**, selecciona una plantilla o deja la selección automá
 
 **Datos de plantilla** permite añadir contacto, dirección, firmante y título para cada oferta. Para entreplanta y material vario también admite dimensiones, superficie, alturas, carga de uso y material. Estos datos se guardan con la oferta.
 
-La descarga Word utiliza portadas adaptadas de las maquetas GSA y añade el contenido técnico, planos, materiales y presupuesto generado por la aplicación. La impresión PDF utiliza una portada equivalente en el navegador. Los ejemplos de clientes de las maquetas originales no se incluyen.
+La descarga Word utiliza portadas, estilos, encabezados de sección e ilustraciones de referencia adaptados de las maquetas GSA. La aplicación incorpora los datos de la instalación, planos, materiales y presupuesto en las secciones correspondientes. La vista previa y la impresión usan una adaptación para el navegador. Los datos de clientes y proyectos de ejemplo no se incluyen.
 
