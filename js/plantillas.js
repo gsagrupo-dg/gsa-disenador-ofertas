@@ -1,4 +1,4 @@
-/* Portadas GSA reutilizables. Los datos se completan exclusivamente en el navegador. */
+/* Plantillas GSA. Los datos se completan exclusivamente en el navegador. */
 (function () {
   'use strict';
   const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -11,6 +11,15 @@
     ligera: 'Instalación de estantería ligera',
     entreplanta: 'Proyecto de entreplanta',
     vario: 'Suministro de material vario'
+  };
+  const names = { paletizado: 'Rack paletizado', manual: 'Rack manual', ligera: 'Estantería ligera',
+    entreplanta: 'Entreplanta', vario: 'Material vario' };
+  const headings = {
+    paletizado: ['Características técnicas de la instalación', 'Lista de materiales', 'Oferta', 'Documento de conformidad de la oferta', 'Condiciones generales de montaje y suministro'],
+    manual: ['Características técnicas de la instalación', 'Lista de materiales', 'Oferta', 'Documento de conformidad de la oferta', 'Condiciones generales de montaje y suministro'],
+    ligera: ['Descripción del sistema', 'Materiales presupuestados', 'Oferta', 'Documento de conformidad de la oferta', 'Condiciones generales de montaje y suministro'],
+    entreplanta: ['Entreplanta metálica', 'Sistema constructivo y materiales', 'Oferta económica', 'Confirmación de pedido', 'Condiciones generales de montaje'],
+    vario: ['Especificaciones técnicas', 'Materiales', 'Oferta', 'Documento de conformidad de la oferta', 'Condiciones de venta y suministro']
   };
   const cache = new Map(), enc = new TextEncoder(), dec = new TextDecoder();
   function resolve(of) {
@@ -48,12 +57,16 @@
   function base64(s) { return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
   async function load(key) {
     if (!cache.has(key)) {
-      const request = fetch('plantillas/' + key + '.json').then(r => {
+    const request = fetch('plantillas/' + key + '.json?v=3').then(r => {
         if (!r.ok) throw new Error('No se pudo cargar la plantilla'); return r.json();
       }).catch(e => { cache.delete(key); throw e; });
       cache.set(key, request);
     }
     return cache.get(key);
+  }
+  async function references(of) {
+    const template = await load(resolve(of));
+    return (template.illustrations || []).map(i => ({ w: i.w, h: i.h, data: base64(i.data), url: 'data:image/png;base64,' + i.data }));
   }
   async function apply(bytes, of, empresa, fecha, zipStore, hasLogo) {
     const template = await load(resolve(of)), files = unzipStored(bytes);
@@ -63,13 +76,27 @@
     Array.from(source.getElementsByTagNameNS(W, 't')).forEach(t => {
       t.textContent = t.textContent.replace(/\{\{(\w+)\}\}/g, (_, k) => vals[k] || '');
     });
-    const first = body.firstChild, fragment = doc.createDocumentFragment();
+    const nodes = Array.from(body.childNodes), first = nodes[0], fragment = doc.createDocumentFragment();
+    const chunks = new Map(); let current = null;
+    for (const n of nodes) {
+      if (n.nodeType === 8 && /^GSA:/.test(n.nodeValue)) {
+        current = n.nodeValue.slice(4); chunks.set(current, []);
+      } else if (current && !(n.nodeType === 1 && n.localName === 'sectPr')) chunks.get(current).push(n);
+    }
+    if (!template.sections || template.sections.some(s => !chunks.has(s.key))) throw new Error('Plantilla incompleta');
+    const sectionProperties = nodes.find(n => n.nodeType === 1 && n.localName === 'sectPr');
     if (hasLogo && first && first.nodeType === 1) fragment.appendChild(first.cloneNode(true));
     Array.from(source.childNodes).forEach(n => fragment.appendChild(doc.importNode(n, true)));
     const p = doc.createElementNS(W, 'w:p'), run = doc.createElementNS(W, 'w:r'), br = doc.createElementNS(W, 'w:br');
     br.setAttributeNS(W, 'w:type', 'page'); run.appendChild(br); p.appendChild(run); fragment.appendChild(p);
-    body.insertBefore(fragment, first);
-    if (hasLogo && first && first.nodeType === 1) body.removeChild(first);
+    for (const section of template.sections) {
+      const heading = parse(section.heading).documentElement;
+      fragment.appendChild(doc.importNode(heading, true));
+      for (const n of chunks.get(section.key)) fragment.appendChild(n.cloneNode(true));
+    }
+    while (body.firstChild) body.removeChild(body.firstChild);
+    body.appendChild(fragment);
+    if (sectionProperties) body.appendChild(sectionProperties);
     files.set('word/document.xml', enc.encode(new XMLSerializer().serializeToString(doc)));
     const rel = parse(dec.decode(files.get('word/_rels/document.xml.rels')));
     const types = parse(dec.decode(files.get('[Content_Types].xml')));
@@ -93,5 +120,5 @@
     files.set('[Content_Types].xml', enc.encode(new XMLSerializer().serializeToString(types)));
     return zipStore(Array.from(files, ([name, data]) => ({ name, data })));
   }
-  window.GsaPlantillas = { labels, resolve, values, apply };
+  window.GsaPlantillas = { labels, names, headings, resolve, values, references, apply };
 })();

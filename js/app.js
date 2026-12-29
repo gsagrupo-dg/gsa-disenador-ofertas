@@ -1305,11 +1305,12 @@
     const val = of.estado === 'VALIDADO' && !of.revalidar;
     const templateKey = GsaPlantillas.resolve(of);
     const templateValues = GsaPlantillas.values(of, store.empresa, fdate);
+    const titles = GsaPlantillas.headings[templateKey];
     let h = `<div class="template-cover"><div class="template-brand">${empHead()}</div>
       <p>OFERTA · ${esc(of.codigo)}</p><h1>${esc(templateValues.titulo)}</h1>
       <p>PARA</p><h2>${esc(of.cliente || 'Cliente pendiente')}</h2>
       <p>${esc(templateValues.fecha)}</p></div>`;
-    h += `<header class="doc-head"><div>${empHead()}<h1>Oferta de instalación de almacenaje</h1>
+    h += `<header class="doc-head"><div>${empHead()}<h1>${esc(titles[0])}</h1>
       <p class="doc-sub">${esc(of.nombre || 'Propuesta de almacenaje')}</p></div>${stampOf(of)}</header>`;
     h += `<section class="doc-ident"><h2>Identificación de la oferta</h2><table class="doc-table doc-titleblock"><tbody>
       <tr><th>Código de oferta</th><td><b>${esc(of.codigo || '—')}</b></td><th>Fecha</th><td>${fdate(of.fecha)}</td></tr>
@@ -1337,6 +1338,7 @@
       if (fields.some(([, v]) => v)) h += `<section><h2>Características de la instalación</h2><table class="doc-table"><tbody>${fields.filter(([, v]) => v).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table></section>`;
     }
 
+    h += '<section id="templateReferences"></section>';
     h += `<section><h2>3. Distribución propuesta (planta)</h2>`;
     h += of.filas.length ? svgPlantaOf(of) + `<p class="doc-cap">Planta esquemática a escala. Cotas en milímetros. Las filas se identifican con su código (F1, F2…).</p>` : '<p class="doc-cap">Sin filas definidas.</p>';
     if (of.filas.length) {
@@ -1352,7 +1354,7 @@
       h += `<p class="doc-cap">Alzados esquemáticos orientativos. Las dimensiones y capacidades deberán verificarse en el proyecto técnico.</p></section>`;
     }
 
-    h += `<section><h2>5. Despiece de materiales por sistema</h2>`;
+    h += `<section><h2>${esc(titles[1])}</h2>`;
     if (of.filas.length) {
       const groups = docMaterialGroups(of, mats);
       groups.forEach((g) => {
@@ -1369,12 +1371,13 @@
     h += `</section>`;
 
     const q = quoteTotals(of, mats), missingPrices = mats.filter((m) => !m.precioDefinido).length;
-    if (includePrices) h += `<section><h2>6. Resumen económico</h2>${missingPrices ? `<p class="doc-cap"><b>PRESUPUESTO PARCIAL:</b> faltan precios unitarios en ${missingPrices} línea(s). Los importes y el total que siguen no constituyen una oferta económica completa.</p>` : ''}<table class="doc-table"><tbody>
+    if (includePrices) h += `<section><h2>${esc(titles[2])}</h2>${missingPrices ? `<p class="doc-cap"><b>PRESUPUESTO PARCIAL:</b> faltan precios unitarios en ${missingPrices} línea(s). Los importes y el total que siguen no constituyen una oferta económica completa.</p>` : ''}<table class="doc-table"><tbody>
       <tr><th>Materiales${missingPrices ? ' (parcial)' : ''}</th><td>${fmtEUR(q.material)}</td></tr><tr><th>Transporte</th><td>${fmtEUR(q.transporte)}</td></tr><tr><th>Montaje</th><td>${fmtEUR(q.montaje)}</td></tr><tr><th>Otras partidas</th><td>${fmtEUR(q.otros)}</td></tr>
       <tr><th>Subtotal${missingPrices ? ' parcial' : ''}</th><td>${fmtEUR(q.bruto)}</td></tr><tr><th>Descuento (${nf1.format(q.descuentoPct)} %)</th><td>− ${fmtEUR(q.descuento)}</td></tr><tr><th>Base imponible${missingPrices ? ' parcial' : ''}</th><td>${fmtEUR(q.base)}</td></tr><tr><th>IVA (${nf1.format(q.ivaPct)} %)</th><td>${fmtEUR(q.iva)}</td></tr><tr class="quote-total"><th>${missingPrices ? 'TOTAL PARCIAL · NO OFERTA CERRADA' : 'TOTAL OFERTA'}</th><td><b>${fmtEUR(q.total)}</b></td></tr>
     </tbody></table><p class="doc-cap">Importes en euros. Precios comerciales introducidos por el usuario; no se asignan tarifas automáticas.</p></section>`;
     if (of.documento && (of.documento.datosFiscales || of.documento.condicionesVenta)) h += `<section><h2>Datos fiscales y condiciones de venta</h2>${of.documento.datosFiscales ? `<p><b>Datos fiscales:</b><br>${esc(of.documento.datosFiscales)}</p>` : ''}${of.documento.condicionesVenta ? `<p><b>Condiciones de venta:</b><br>${esc(of.documento.condicionesVenta)}</p>` : ''}</section>`;
-    h += `<section><h2>${includePrices ? '7' : '6'}. Alcance y observaciones</h2>`;
+    h += `<section><h2>${esc(titles[3])}</h2><table class="doc-table"><tbody><tr><th>Cliente</th><td>${esc(of.cliente || '')}</td></tr><tr><th>Oferta</th><td>${esc(of.codigo || '')}</td></tr><tr><th>Firma y fecha</th><td>&nbsp;</td></tr></tbody></table></section>`;
+    h += `<section><h2>${esc(titles[4])}</h2>`;
     if (val) h += `<p>Documento correspondiente a un <b>proyecto técnico validado</b> el ${fdate(of.validadoEn)}. Las capacidades indicadas son orientativas y deberán confirmarse con los cálculos estructurales y la documentación del fabricante antes de la fabricación o ejecución.</p>`;
     else if (of.estado === 'VALIDADO') h += `<p class="doc-cap"><b>Validación caducada:</b> el diseño fue modificado después de su revisión técnica del ${fdate(of.validadoEn)}. El documento se emite como preliminar hasta la revalidación.</p><p>Diseño preliminar de uso comercial: las dimensiones, cantidades y materiales son estimativos y no deben utilizarse para fabricación, suministro o ejecución hasta la validación técnica del proyecto.</p>`;
     else h += `<p>Esta oferta es un <b>diseño preliminar</b> de uso comercial. Las dimensiones, cantidades y materiales son estimativos y deberán confirmarse en el proyecto técnico (estudio de cargas, normativa aplicable y validación técnica) antes de cualquier fabricación, suministro o ejecución.</p>`;
@@ -1388,6 +1391,14 @@
     const chk = $('#chkIncludePrices');
     if (chk) chk.checked = !!(of.documento && of.documento.incluirPrecios);
     if ($('#selPlantilla')) $('#selPlantilla').value = of.documento?.plantilla || 'auto';
+    if ($('#tplActiva')) $('#tplActiva').textContent = 'Plantilla aplicada: ' + GsaPlantillas.names[GsaPlantillas.resolve(of)];
+    const holder = $('#templateReferences');
+    GsaPlantillas.references(of).then(refs => {
+      if (!holder || !holder.isConnected || !refs.length) return;
+      holder.innerHTML = '<h3>Ilustraciones de referencia de la plantilla</h3>' +
+        refs.map(i => `<p><img class="template-illustration" src="${i.url}" alt="Ilustración de referencia"></p>`).join('') +
+        '<p class="doc-cap">Ilustraciones de referencia. La distribución específica figura en los planos de esta oferta.</p>';
+    }).catch(() => { if (holder && holder.isConnected) holder.textContent = 'No se pudieron cargar las ilustraciones de la plantilla.'; });
   }
 
   /* ============================================================
@@ -1546,7 +1557,7 @@
       para('Oferta de instalación de almacenaje', { b: true, sz: 36, color: '1F4E79', after: 40 }) +
       para(of.nombre || '', { sz: 20 }) +
       para(est[0], { b: true, sz: 24, color: est[0] === 'PROYECTO VALIDADO' ? '0B6446' : '8A5A00', after: 0 }) + para(est[1], { sz: 17, color: '5B6C82' });
-    b += H('Identificación de la oferta') + tbl(['Campo', 'Dato'], [
+    b += '<!--GSA:technical-->' + H('Identificación de la oferta') + tbl(['Campo', 'Dato'], [
       ['Código de oferta', of.codigo || '—'], ['Fecha', fdate(of.fecha)], ['Cliente', of.cliente || '—'],
       ['Estado documental', est[0] + ' · ' + est[1]]
     ]);
@@ -1564,6 +1575,11 @@
         ['Altura libre', d.alturaLibre], ['Carga de uso', d.carga], ['Material / alcance', d.material]].filter(([, v]) => v);
       if (fields.length) b += H('Características de la instalación') + tbl(['Campo', 'Dato'], fields);
     }
+    if (im.referencias?.length) {
+      b += para('Ilustraciones de referencia de la plantilla', { b: true, sz: 19, keep: true });
+      im.referencias.forEach(i => { b += pic(i, 4800000, 3000000); });
+      b += para('Ilustraciones de referencia. La distribución específica figura en los planos de esta oferta.', { sz: 16, color: '5B6C82' });
+    }
     b += H('3. Distribución propuesta (planta)');
     if (im.planta) b += pic(im.planta, 6000000, 5200000) + para('Planta esquemática a escala. Cotas en milímetros.', { sz: 16, color: '5B6C82' });
     b += tbl(['Fila', 'Sistema', 'Descripción del sistema', 'Módulos', 'Módulo L×F×H (mm)', 'Niveles', 'Carga kg/nivel', 'Longitud (m)'],
@@ -1573,13 +1589,14 @@
       of.filas.forEach((f, i) => { b += para(`${f.nom} · ${sysOf(f).nombre}`, { b: true, sz: 20, color: '1F4E79', before: 120, keep: true }) + para(sysOf(f).desc, { sz: 17, color: '5B6C82' }) + para('Proyección europea (primer diedro) · esquema no constructivo · cotas en mm · tolerancias a definir en proyecto técnico.', { sz: 15, color: '5B6C82' }) + pic(im.alz[i], 6000000, 3600000) + para('Perfil lateral · ' + f.nom, { b: true, sz: 18, color: '1F4E79', before: 80, keep: true }) + pic(im.perfil[i], 4200000, 4200000); });
     }
     const includePrices = hasAnyPrice(of, mats);
-    b += H('5. Despiece de materiales por sistema');
+    b += '<!--GSA:materials-->';
     docMaterialGroups(of, mats).forEach((g) => {
       b += para(g.title, { b: true, sz: 19, color: '1F4E79', before: 120, keep: true });
       b += tbl(['Ref.', 'Descripción', 'Filas', 'UD', 'Cantidad'].concat(includePrices ? ['Precio ud.', 'Importe'] : []).concat(['Peso kg']), g.items.map((m) => [m.ref, m.desc, m.filas, m.ud, fmt(m.cant)].concat(includePrices ? [m.precioDefinido ? fmtEUR(m.precio) : 'Pendiente', m.precioDefinido ? fmtEUR(m.cant * m.precio) : '—'] : []).concat([fmtKg(m.kg)])));
     });
     b +=
       para(`Peso total de materiales: ${fmtKg(mats.reduce((s, m) => s + m.kg, 0))} kg · Longitud lineal: ${fmtM(st.linear)} m`, { sz: 18, b: true });
+    b += '<!--GSA:economic-->';
     const q = quoteTotals(of, mats), missingPrices = mats.filter((m) => !m.precioDefinido).length;
     if (includePrices) {
       if (missingPrices) b += para(`PRESUPUESTO PARCIAL: faltan precios unitarios en ${missingPrices} línea(s). Los importes siguientes no constituyen una oferta económica completa.`, { b: true, color: '8A5A00', sz: 18 });
@@ -1589,6 +1606,14 @@
         [`IVA (${nf1.format(q.ivaPct)} %)`, fmtEUR(q.iva)], [missingPrices ? 'TOTAL PARCIAL · NO OFERTA CERRADA' : 'TOTAL OFERTA', fmtEUR(q.total)]
       ]);
     }
+    if (!includePrices) b += para('Importe pendiente de completar.', { sz: 18 });
+    b += '<!--GSA:conformity-->' + tbl(['Campo', 'Dato'], [
+      ['Oferta', of.codigo || ''], ['Cliente', of.cliente || ''],
+      ['Contacto', coverData.contacto], ['Dirección', [coverData.direccion, coverData.localidad, coverData.provincia].filter(Boolean).join(', ')],
+      ['Importe', includePrices && !missingPrices ? fmtEUR(q.total) : 'Pendiente'],
+      ['Firma y fecha del cliente', '']
+    ]);
+    b += '<!--GSA:conditions-->';
     if (of.documento && (of.documento.datosFiscales || of.documento.condicionesVenta)) b += H('Datos fiscales y condiciones de venta') + para([of.documento.datosFiscales, of.documento.condicionesVenta].filter(Boolean).join('\n\n'), { sz: 18 });
     b += H((includePrices ? '7' : '6') + '. Alcance y observaciones') + para(of.estado === 'VALIDADO' && !of.revalidar
       ? `Proyecto técnico validado el ${fdate(of.validadoEn)}. Las capacidades indicadas son orientativas y deberán confirmarse con los cálculos estructurales y la documentación del fabricante antes de la fabricación o ejecución.`
@@ -1946,7 +1971,8 @@
     const of = getOf(), btn = $('#btnWord'); if (!of) return;
     const old = btn.textContent; btn.disabled = true; btn.textContent = 'Generando Word…';
     try {
-      const im = { logo: logoPng(logoActual()), planta: of.filas.length ? await svgToPng(svgPlantaOf(of), 1800) : null, alz: [], perfil: [] };
+      const im = { logo: logoPng(logoActual()), planta: of.filas.length ? await svgToPng(svgPlantaOf(of), 1800) : null, alz: [], perfil: [],
+        referencias: await GsaPlantillas.references(of) };
       for (const f of of.filas) { im.alz.push(await svgToPng(svgAlzadoOf(f), 1400)); im.perfil.push(await svgToPng(svgPerfilOf(f), 1200)); }
       const word = await GsaPlantillas.apply(buildDocx(of, im), of, store.empresa, fdate, zipStore, !!im.logo);
       const url = URL.createObjectURL(new Blob([word], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
@@ -1957,9 +1983,20 @@
     } finally { btn.disabled = false; btn.textContent = old; }
   });
   const printAs = (mode) => { document.body.dataset.print = mode; window.print(); setTimeout(() => { delete document.body.dataset.print; }, 500); };
-  $('#btnPrint').addEventListener('click', () => { renderDoc(getOf()); printAs('of'); });
+  $('#btnPrint').addEventListener('click', async () => {
+    const of = getOf(); if (!of) return;
+    try {
+      await GsaPlantillas.references(of);
+      renderDoc(of);
+      await Promise.resolve();
+      await Promise.allSettled(Array.from(document.querySelectorAll('#doc img')).map(i => i.decode()));
+      printAs('of');
+    } catch (err) {
+      await confirmModal({ title: 'No se pudo cargar la plantilla', bodyHtml: '<p>Comprueba la conexión y vuelve a intentarlo.</p>', okText: 'Entendido', hideCancel: true });
+    }
+  });
   $('#btnPrintEj').addEventListener('click', () => { renderEjec(getOf()); printAs('ej'); });
-  window.addEventListener('beforeprint', () => { const of = getOf(); if (of) renderDoc(of); });
+  window.addEventListener('beforeprint', () => { const of = getOf(); if (of && !document.body.dataset.print) renderDoc(of); });
 
   /* ---- Redimensionado ---- */
   let rzT = null;
