@@ -1078,7 +1078,7 @@
      ============================================================ */
   function renderHeader(of) {
     const setVal = (el, v) => { if (el && document.activeElement !== el) el.value = v; };
-    setVal($('#ofNombre'), of.nombre); setVal($('#ofCliente'), of.cliente);
+    setVal($('#ofNombre'), of.nombre); setVal($('#ofCliente'), of.cliente); setVal($('#ofCodigo'), of.codigo || '');
     $$('[data-nave]').forEach((el) => setVal(el, of.nave[el.dataset.nave]));
     $$('[data-of="descripcion"]').forEach((el) => setVal(el, of.descripcion || ''));
   }
@@ -1808,6 +1808,18 @@
   /* ============================================================
      Eventos: cabecera, pestañas, ofertas
      ============================================================ */
+  let codigoAnterior = '';
+  $('#ofCodigo').addEventListener('focus', () => { codigoAnterior = getOf()?.codigo || ''; });
+  $('#ofCodigo').addEventListener('input', (e) => {
+    const of = getOf(); if (!of) return;
+    of.codigo = e.target.value; save(); renderList();
+  });
+  $('#ofCodigo').addEventListener('blur', (e) => {
+    const of = getOf(); if (!of) return;
+    of.codigo = e.target.value.trim() || codigoAnterior || of.codigo || 'Oferta';
+    e.target.value = of.codigo; save(); renderList();
+    if (tabActiva === 'oferta') renderDoc(of);
+  });
   $('#ofNombre').addEventListener('input', (e) => { const of = getOf(); of.nombre = e.target.value; save(); renderList(); });
   $('#ofCliente').addEventListener('input', (e) => { const of = getOf(); of.cliente = e.target.value; save(); renderList(); });
   $$('[data-nave]').forEach((el) => el.addEventListener('change', () => {
