@@ -176,4 +176,4 @@ La descarga Word utiliza portadas, estilos, encabezados de sección e ilustracio
 
 ## Diseño de portada GSA
 
-En **Oferta → Logotipo del cliente** se puede cargar una imagen PNG, JPEG o WebP para esa oferta. Se conserva localmente y en la copia JSON. La portada incorpora la marca de agua GSA y la banda lateral ilustrada en Word y en la impresión PDF. La marca de agua se incluye en el encabezado del Word.
+En **Oferta → Logotipo del cliente** se puede cargar una imagen PNG, JPEG o WebP para esa oferta. Se conserva localmente y en la copia JSON. La portada incorpora la marca de agua GSA y la ilustraciones laterales sobre fondo blanco en Word y en la impresión PDF. La marca de agua se incluye en el encabezado del Word.
