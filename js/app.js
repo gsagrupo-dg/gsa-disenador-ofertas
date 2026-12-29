@@ -1303,12 +1303,19 @@
   function docHtml(of) {
     const st = sumStats(of), mats = materiales(of), includePrices = hasAnyPrice(of, mats);
     const val = of.estado === 'VALIDADO' && !of.revalidar;
-    let h = '';
+    const templateKey = GsaPlantillas.resolve(of);
+    const templateValues = GsaPlantillas.values(of, store.empresa, fdate);
+    let h = `<div class="template-cover"><div class="template-brand">${empHead()}</div>
+      <p>OFERTA · ${esc(of.codigo)}</p><h1>${esc(templateValues.titulo)}</h1>
+      <p>PARA</p><h2>${esc(of.cliente || 'Cliente pendiente')}</h2>
+      <p>${esc(templateValues.fecha)}</p></div>`;
     h += `<header class="doc-head"><div>${empHead()}<h1>Oferta de instalación de almacenaje</h1>
       <p class="doc-sub">${esc(of.nombre || 'Propuesta de almacenaje')}</p></div>${stampOf(of)}</header>`;
     h += `<section class="doc-ident"><h2>Identificación de la oferta</h2><table class="doc-table doc-titleblock"><tbody>
       <tr><th>Código de oferta</th><td><b>${esc(of.codigo || '—')}</b></td><th>Fecha</th><td>${fdate(of.fecha)}</td></tr>
       <tr><th>Cliente</th><td colspan="3">${esc(of.cliente || '—')}</td></tr>
+      ${templateValues.contacto ? `<tr><th>Contacto</th><td colspan="3">${esc(templateValues.contacto)}</td></tr>` : ''}
+      ${[templateValues.direccion, templateValues.localidad, templateValues.provincia].some(Boolean) ? `<tr><th>Dirección</th><td colspan="3">${esc([templateValues.direccion, templateValues.localidad, templateValues.provincia].filter(Boolean).join(', '))}</td></tr>` : ''}
       <tr><th>Estado documental</th><td colspan="3">${val ? 'Proyecto validado · sujeto a confirmación técnica final' : 'Oferta preliminar · no apta para fabricación ni ejecución'}</td></tr>
     </tbody></table></section>`;
 
@@ -1322,6 +1329,13 @@
     </div></section>`;
 
     if ((of.descripcion || '').trim()) h += `<section><h2>2. Descripción de la solución</h2><p class="doc-desc">${esc(of.descripcion)}</p></section>`;
+    const installation = of.documento?.plantillaDatos || {};
+    if (['entreplanta', 'vario'].includes(templateKey)) {
+      const fields = [['Dimensiones', installation.dimensiones], ['Superficie', installation.superficie],
+        ['Altura total', installation.altura], ['Altura libre', installation.alturaLibre],
+        ['Carga de uso', installation.carga], ['Material / alcance', installation.material]];
+      if (fields.some(([, v]) => v)) h += `<section><h2>Características de la instalación</h2><table class="doc-table"><tbody>${fields.filter(([, v]) => v).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table></section>`;
+    }
 
     h += `<section><h2>3. Distribución propuesta (planta)</h2>`;
     h += of.filas.length ? svgPlantaOf(of) + `<p class="doc-cap">Planta esquemática a escala. Cotas en milímetros. Las filas se identifican con su código (F1, F2…).</p>` : '<p class="doc-cap">Sin filas definidas.</p>';
@@ -1373,6 +1387,7 @@
     $('#doc').innerHTML = docHtml(of);
     const chk = $('#chkIncludePrices');
     if (chk) chk.checked = !!(of.documento && of.documento.incluirPrecios);
+    if ($('#selPlantilla')) $('#selPlantilla').value = of.documento?.plantilla || 'auto';
   }
 
   /* ============================================================
@@ -1535,10 +1550,20 @@
       ['Código de oferta', of.codigo || '—'], ['Fecha', fdate(of.fecha)], ['Cliente', of.cliente || '—'],
       ['Estado documental', est[0] + ' · ' + est[1]]
     ]);
+    const coverData = GsaPlantillas.values(of, store.empresa, fdate);
+    const customerFields = [['Contacto', coverData.contacto], ['Dirección', coverData.direccion],
+      ['Código postal y localidad', coverData.localidad], ['Provincia', coverData.provincia]].filter(([, v]) => v);
+    if (customerFields.length) b += tbl(['Campo', 'Dato'], customerFields);
     b += H('1. Datos de la nave') + tbl(['Dato', 'Valor'], [
       ['Largo × ancho', `${fmtM(of.nave.L)} × ${fmtM(of.nave.A)} m`], ['Superficie', `${nf1.format(st.naveArea)} m²`], ['Altura libre', `${fmtM(of.nave.H)} m`],
       ['Filas / módulos', `${of.filas.length} / ${st.mods}`], ['Ocupación', `${nf1.format(st.ocup)} % (${nf2.format(st.area)} m²)`], ['Capacidad estimada', `${fmt(st.cap)} kg`]]);
     if ((of.descripcion || '').trim()) b += H('2. Descripción de la solución') + para(of.descripcion.trim(), { sz: 20 });
+    if (['entreplanta', 'vario'].includes(GsaPlantillas.resolve(of))) {
+      const d = of.documento?.plantillaDatos || {};
+      const fields = [['Dimensiones', d.dimensiones], ['Superficie', d.superficie], ['Altura total', d.altura],
+        ['Altura libre', d.alturaLibre], ['Carga de uso', d.carga], ['Material / alcance', d.material]].filter(([, v]) => v);
+      if (fields.length) b += H('Características de la instalación') + tbl(['Campo', 'Dato'], fields);
+    }
     b += H('3. Distribución propuesta (planta)');
     if (im.planta) b += pic(im.planta, 6000000, 5200000) + para('Planta esquemática a escala. Cotas en milímetros.', { sz: 16, color: '5B6C82' });
     b += tbl(['Fila', 'Sistema', 'Descripción del sistema', 'Módulos', 'Módulo L×F×H (mm)', 'Niveles', 'Carga kg/nivel', 'Longitud (m)'],
@@ -1898,13 +1923,33 @@
     store.empresa = { nombre: $('#empNombre').value.trim(), direccion: $('#empDir').value.trim(), telefono: $('#empTel').value.trim(), email: $('#empMail').value.trim(), web: $('#empWeb').value.trim(), logo: logo === LOGO_GSA ? '' : logo, sinLogo: !logo };
     save(); render();
   });
+  $('#selPlantilla').addEventListener('change', (e) => {
+    const of = getOf(); if (!of) return;
+    of.documento = of.documento || {}; of.documento.plantilla = e.target.value; save(); renderDoc(of);
+  });
+  $('#btnPlantillaDatos').addEventListener('click', async () => {
+    const of = getOf(); if (!of) return;
+    const d = of.documento?.plantillaDatos || {};
+    const fields = [['contacto', 'Persona de contacto'], ['direccion', 'Dirección del cliente'],
+      ['localidad', 'Código postal y localidad'], ['provincia', 'Provincia'], ['responsable', 'Firmante de GSA'],
+      ['titulo', 'Título de la oferta (opcional)'], ['dimensiones', 'Dimensiones de instalación'],
+      ['superficie', 'Superficie de instalación'], ['altura', 'Altura total'], ['alturaLibre', 'Altura libre'],
+      ['carga', 'Carga de uso'], ['material', 'Material o alcance']];
+    const body = '<p class="hint">Los datos se guardan con esta oferta. Las características adicionales se incluyen en las plantillas de entreplanta y material vario.</p><div class="grid2">' +
+      fields.map(([k, label]) => `<label class="field"><span>${esc(label)}</span><input id="tpl-${k}" type="text" value="${esc(d[k] || '')}"></label>`).join('') + '</div>';
+    if (!(await confirmModal({ title: 'Datos de plantilla', okText: 'Guardar', bodyHtml: body }))) return;
+    of.documento = of.documento || {};
+    of.documento.plantillaDatos = Object.fromEntries(fields.map(([k]) => [k, $('#tpl-' + k).value.trim()]));
+    save(); renderDoc(of);
+  });
   $('#btnWord').addEventListener('click', async () => {
     const of = getOf(), btn = $('#btnWord'); if (!of) return;
     const old = btn.textContent; btn.disabled = true; btn.textContent = 'Generando Word…';
     try {
       const im = { logo: logoPng(logoActual()), planta: of.filas.length ? await svgToPng(svgPlantaOf(of), 1800) : null, alz: [], perfil: [] };
       for (const f of of.filas) { im.alz.push(await svgToPng(svgAlzadoOf(f), 1400)); im.perfil.push(await svgToPng(svgPerfilOf(f), 1200)); }
-      const url = URL.createObjectURL(new Blob([buildDocx(of, im)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
+      const word = await GsaPlantillas.apply(buildDocx(of, im), of, store.empresa, fdate, zipStore, !!im.logo);
+      const url = URL.createObjectURL(new Blob([word], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
       const a = document.createElement('a'); a.href = url; a.download = (of.codigo || 'oferta') + '.docx'; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 3000);
     } catch (err) {

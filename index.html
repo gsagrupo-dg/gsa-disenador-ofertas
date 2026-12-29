@@ -98,6 +98,17 @@
         <button id="btnWord" class="btn small primary" type="button">Descargar Word (.docx)</button>
         <button id="btnEmpresa" class="btn small" type="button">Logo y datos de empresa</button>
         <button id="btnDocDatos" class="btn small" type="button">Datos fiscales y condiciones</button>
+        <label class="inline">Plantilla
+          <select id="selPlantilla">
+            <option value="auto">Automática según sistema</option>
+            <option value="paletizado">Rack paletizado</option>
+            <option value="manual">Rack manual</option>
+            <option value="ligera">Estantería ligera</option>
+            <option value="entreplanta">Entreplanta</option>
+            <option value="vario">Material vario</option>
+          </select>
+        </label>
+        <button id="btnPlantillaDatos" class="btn small" type="button">Datos de plantilla</button>
         <label class="inline"><input id="chkIncludePrices" type="checkbox"> Incluir precios en el documento</label>
         <span class="tb-info">La oferta se emite como PRELIMINAR o VALIDADA según el estado del diseño.</span>
       </div>
@@ -199,6 +210,7 @@
   </div>
 </div>
 
+<script src="js/plantillas.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
